@@ -54,6 +54,8 @@ h1{font-size:14px;margin:0;letter-spacing:.3px}
 .td .o{display:flex;gap:7px;align-items:flex-start;padding:3px 0}
 .td .o input{margin:2px 0 0;flex:none}
 .td .o.d span.tx{color:var(--mut);text-decoration:line-through}
+.td .o span.tx.go{cursor:pointer}
+.td .o span.tx.go:hover{color:#fff}
 .td .cnt{flex:none;display:inline-flex;align-items:center;gap:3px}
 .td .cnt button{padding:0 6px;line-height:18px}
 .td .req{cursor:pointer;text-decoration:underline dotted}
@@ -350,7 +352,11 @@ const EN = {
   '가장 최근 스크린샷의 위치를 불러왔습니다 ({0})': 'Loaded the position from the latest screenshot ({0})',
   '이 맵의 진행 가능 퀘스트': 'Available quests on this map', '추적': 'tracked', '챙겨갈 퀘스트 아이템': 'Quest items to bring', '추적 퀘스트만': 'tracked quests only',
   '체크하면 추적 대상으로 지정 (지도에 추적 퀘스트만 표시)': 'Check to track (the map then shows tracked quests only)', '추적 중인 퀘스트': 'Tracked quest',
-  '마커': 'marker', '열쇠': 'key', '조건': 'Requires', '완료 취소': 'Undo complete', '추적 해제': 'Untrack', '추적 (지도에 목표 표시)': 'Track (show objectives on map)',
+  '마커': 'marker', '열쇠': 'key', '조건': 'Requires', '{0}초 전': '{0}s ago', '핑을 지웠습니다': 'Ping removed',
+  '핑을 찍었습니다 — 팀원 지도에도 표시됩니다 (다시 우클릭: 위치 변경, 핑 위에서 우클릭: 삭제)': 'Ping placed — teammates see it too (right-click again: move, right-click on the ping: remove)',
+  '핑을 찍었습니다 — 팀 공유를 켜면 팀원에게도 보입니다': 'Ping placed — turn on team sharing to show it to teammates',
+  '📍 {0} 님이 핑을 찍었습니다 ({1})': '📍 {0} placed a ping ({1})', '눌러서 지도에서 위치 보기': 'Click to show on the map',
+  '이 목표는 지도에 표시할 위치 정보가 없습니다': 'This objective has no location data for the map', '위치 {0}/{1} — 다시 누르면 다음 위치': 'Location {0}/{1} — click again for the next one', '완료 취소': 'Undo complete', '추적 해제': 'Untrack', '추적 (지도에 목표 표시)': 'Track (show objectives on map)',
   '📌 핀을 누른 퀘스트의 목표만 지도에 표시됩니다': 'Only objectives of pinned 📌 quests are shown on the map',
   '같은 닉네임을 쓰는 팀원이 있어 내 닉네임을 {0}(으)로 바꿨습니다': 'A teammate uses the same nickname, so yours was changed to {0}',
   '팀원이 같은 웹후크 URL을 그대로 붙여넣어도 자동으로 같은 방에 연결됩니다.': 'Teammates can also paste the same webhook URL and will join the same room automatically.', '나': 'me',
@@ -676,7 +682,8 @@ function taskDetail(t) {
       ? `<span class="cnt"><button data-dec="${o.id}" ${dn ? 'disabled' : ''}>−</button><span>${v}/${o.count}</span><button data-inc="${o.id}" ${dn ? 'disabled' : ''}>+</button></span>`
       : `<input type="checkbox" data-ob="${o.id}" ${d ? 'checked' : ''} ${dn ? 'disabled' : ''}>`;
     const loc = (o.zones.length || o.locs.length) ? ` <span class="tag" title="${_('맵에 위치 표시됨')}">${_('위치')}</span>` : '';
-    h += `<label class="o${d ? ' d' : ''}">${ctl}<span class="tx">${esc(o.text)}${o.opt ? ` <span class="tag">${_('선택')}</span>` : ''}${loc}</span></label>`;
+    const can = o.zones.length || o.locs.length || o.maps.length;   // 글자를 누르면 그 목표의 맵·위치로 이동 (완료 처리는 체크박스로만)
+    h += `<div class="o${d ? ' d' : ''}">${ctl}<span class="tx${can ? ' go' : ''}"${can ? ` data-og="${o.id}" data-ot="${t.id}" title="${_('눌러서 지도에서 위치 보기')}"` : ''}>${esc(o.text)}${o.opt ? ` <span class="tag">${_('선택')}</span>` : ''}${loc}</span></div>`;
   }
   h += '</div>';
   if (t.keys.length) h += `<div class="mut" style="margin-top:4px">${_('필요 열쇠')}: ${t.keys.map(esc).join(', ')}</div>`;
@@ -837,6 +844,11 @@ function mkProj(c) {
   const a = c.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
   return (x, z) => { const rx = x * cs - z * sn, ry = x * sn + z * cs; return [sx * rx + mx, -sy * ry + my]; };
 }
+function mkInv(c) {   // 지도 좌표 → 게임 좌표 (핑 찍기용)
+  const [sx, mx, sy, my] = c.transform || [1, 0, 1, 0];
+  const a = c.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+  return (X, Y) => { const rx = (X - mx) / sx, ry = -(Y - my) / sy; return [rx * cs + ry * sn, -rx * sn + ry * cs]; };
+}
 const bbox = (proj, b) => { const a = proj(b[0][0], b[0][1]), c = proj(b[1][0], b[1][1]); return [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])]; };
 const floorName = n => { if (state.lang === 'en') return n; const m = /^(\d+)(st|nd|rd|th)\s+(floor|level)$/i.exec(n); if (m) return m[1] + '층'; return ({ underground: '지하', basement: '지하', bunkers: '벙커', tunnels: '터널', 'second level': '2층', technical: '기술층' })[n.toLowerCase()] || n; };
 
@@ -855,7 +867,7 @@ async function loadMap(nn, after) {
   const seq = ++mapSeq;
   state.map = nn; save(); player = null;
   const proj = mkProj(cfg);
-  cur = { cfg, data: B.maps[nn], proj, box: bbox(proj, cfg.bounds), img: bbox(proj, cfg.svgBounds || cfg.bounds), floor: -1, svg: null,
+  cur = { cfg, data: B.maps[nn], proj, inv: mkInv(cfg), box: bbox(proj, cfg.bounds), img: bbox(proj, cfg.svgBounds || cfg.bounds), floor: -1, svg: null,
     ids: new Set([B.maps[nn].id, ...cfg.alt.map(a => B.maps[a].id)]) };
   svgRoot.innerHTML = ''; tilesEl.innerHTML = ''; tileMap.clear();
   renderMapBar(); fit(); buildMarkers(); if (state.tab !== 'quests' || state.fMapOnly) renderAll();
@@ -1086,6 +1098,45 @@ function draw() {
     }
     ctx.globalAlpha = 1;
   }
+  drawPings();
+}
+/* ---------- 핑: 지도 우클릭으로 찍고, 팀 공유가 켜져 있으면 팀원에게도 보인다 ---------- */
+const PING_TTL = 300;   // 초
+function allPings() {
+  const tc = state.team || {}, me = tc.on && tc.name ? tc.name : _('나'), out = [];
+  const g = Object.assign({}, team.pings);
+  if (team.ping && (!g[me] || !(g[me].t > team.ping.t))) g[me] = team.ping;
+  const now = Date.now() / 1000;
+  for (const n of Object.keys(g)) { const e = g[n]; if (e && e.m && isFinite(e.x) && isFinite(e.z) && now - e.t < PING_TTL) out.push({ n, e, mine: n === me }); }
+  return out;
+}
+function drawPings() {
+  const { x, y, s } = view, now = Date.now() / 1000; let anim = false;
+  for (const { n, e, mine } of allPings()) {
+    if (e.m !== state.map) continue;
+    const a = cur.proj(e.x, e.z), X = a[0] * s + x, Y = a[1] * s + y, col = mine ? '#38bdf8' : mateColor(n), age = now - e.t;
+    ctx.save(); ctx.globalAlpha = age > PING_TTL - 60 ? .5 : 1;
+    if (age < 12) { anim = true; const k = (Date.now() % 1200) / 1200; ctx.beginPath(); ctx.arc(X, Y, 8 + k * 30, 0, 6.2832); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.globalAlpha = 1 - k; ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.beginPath(); ctx.arc(X, Y, 11, 0, 6.2832); ctx.strokeStyle = '#111'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(X, Y, 3.5, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#111'; ctx.stroke();
+    const label = n + ' · ' + (age < 60 ? _f('{0}초 전', Math.max(0, Math.round(age))) : agoText(e.t * 1000));
+    ctx.font = '700 12px "Segoe UI","Malgun Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(label, X, Y - 15); ctx.fillStyle = col; ctx.fillText(label, X, Y - 15);
+    ctx.restore();
+  }
+  if (anim) setTimeout(requestDraw, 40);
+}
+function pingAt(px, py) {
+  if (!cur) return;
+  const now = Math.floor(Date.now() / 1000), tc = teamCfg();
+  // 내 핑 가까이를 다시 우클릭하면 지운다
+  const mine = allPings().find(p => p.mine && p.e.m === state.map);
+  if (mine) { const a = cur.proj(mine.e.x, mine.e.z); if (Math.hypot(a[0] * view.s + view.x - px, a[1] * view.s + view.y - py) < 16) { team.ping = { m: '', t: now }; if (tc.on) teamSync(); requestDraw(); toast('핑을 지웠습니다'); return; } }
+  const w = cur.inv((px - view.x) / view.s, (py - view.y) / view.s);
+  team.ping = { m: state.map, x: +w[0].toFixed(1), z: +w[1].toFixed(1), t: now };
+  if (tc.on) teamSync();
+  requestDraw();
+  toast(tc.on ? '핑을 찍었습니다 — 팀원 지도에도 표시됩니다 (다시 우클릭: 위치 변경, 핑 위에서 우클릭: 삭제)' : '핑을 찍었습니다 — 팀 공유를 켜면 팀원에게도 보입니다');
 }
 function hit(px, py) {
   const { x, y, s } = view;
@@ -1114,6 +1165,32 @@ function showTaskOnMap(id) {
   };
   if (target !== state.map || !cur) loadMap(target, go); else go();
   renderAll();
+}
+
+// 하위 목표 하나의 위치로 이동: 다른 맵이면 그 맵을 열고, 같은 맵이면 위치 아이콘이 화면 가운데 오도록 옮긴다. 위치가 여러 곳이면 누를 때마다 다음 곳으로.
+let objCyc = { id: '', i: 0 };
+function showObjOnMap(tid, oid) {
+  const t = taskById[tid], o = t && t.obj.find(x => x.id === oid); if (!o) return;
+  const pts = [...o.zones, ...o.locs], groups = [];
+  for (const z of pts) { const g = mapGroupOfId[z.m]; if (g && !groups.includes(g)) groups.push(g); }
+  if (!groups.length) {
+    const gs = [...new Set(o.maps.map(m => mapGroupOfId[m]).filter(Boolean))];
+    if (gs.length && !gs.includes(state.map)) loadMap(gs[0]);
+    toast('이 목표는 지도에 표시할 위치 정보가 없습니다'); return;
+  }
+  const target = groups.includes(state.map) && cur ? state.map : groups[0];
+  const go = () => {
+    sel = tid; buildMarkers();
+    const here = pts.filter(z => cur.ids.has(z.m)); if (!here.length) return;
+    objCyc = objCyc.id === oid ? { id: oid, i: (objCyc.i + 1) % here.length } : { id: oid, i: 0 };
+    const p = here[objCyc.i].p, fl = floorOf(p);
+    if (cur.cfg.layers.length && fl !== cur.floor) { cur.floor = fl; applyFloor(); renderMapBar(); }
+    const W = viewEl.clientWidth, H = viewEl.clientHeight, w = cur.proj(p[0], p[2]);
+    if (cur.fitS) view.s = Math.max(view.s, cur.fitS * 1.6);
+    view.x = W / 2 - w[0] * view.s; view.y = H / 2 - w[1] * view.s; applyView();
+    if (here.length > 1) toast(_f('위치 {0}/{1} — 다시 누르면 다음 위치', objCyc.i + 1, here.length));
+  };
+  if (target !== state.map || !cur) { objCyc = { id: '', i: 0 }; loadMap(target, go); } else go();
 }
 
 /* ---------- 지도 위 패널: 이 맵의 퀘스트(우하단) · 챙겨갈 아이템(좌상단) ---------- */
@@ -1542,7 +1619,7 @@ $('#setupLog').onclick = () => { if (logw) importLogHistory(); else connectLogs(
    채널에 "상태 메시지" 하나를 두고, 각자 자기 위치를 그 메시지의 JSON에 써 넣는다. 앱은 몇 초마다 그 메시지를 읽어 팀원을 그린다.
    요청은 discord.com 의 웹후크 주소로만 나간다. */
 const HOOK_RE = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
-const team = { mates: {}, me: null, timer: 0, busy: false, err: '', last: 0, backoff: 0 };
+const team = { mates: {}, me: null, timer: 0, busy: false, err: '', last: 0, backoff: 0, pings: {}, ping: null, seen: null };
 const teamCfg = () => { const c = state.team || (state.team = { name: '', hook: '', mid: '', on: false }); if (!c.cid) c.cid = Math.random().toString(36).slice(2, 8); return c; };
 // 방(상태 메시지) 번호를 웹후크 이름 끝에 "#번호"로 적어 둔다. 같은 웹후크 URL을 넣은 사람은 모두 그 방으로 모인다.
 const ROOM_RE = /#(\d{15,22})\s*$/;
@@ -1588,13 +1665,28 @@ async function teamSync(leave) {
     }
     if (leave) { if (mine && (!mine.c || mine.c === c.cid)) { delete d.p[c.name]; write = true; } }
     else if (team.me && (!mine || !(mine.t >= team.me.t))) { d.p[c.name] = Object.assign({ c: c.cid }, team.me); write = true; }   // 내 기록이 없거나 오래됐으면 다시 써 넣는다 (동시 수정으로 지워진 경우 포함)
+    // 핑: d.g[닉네임] = {m,x,z,t}. 내 핑이 더 새것이면 써 넣고, 지운 핑(m 없음)은 항목을 없앤다.
+    if (!d.g || typeof d.g !== 'object') d.g = {};
+    if (leave) { if (d.g[c.name]) { delete d.g[c.name]; write = true; } }
+    else if (team.ping && !((d.g[c.name] || {}).t >= team.ping.t)) {
+      if (team.ping.m) { d.g[c.name] = team.ping; write = true; } else if (d.g[c.name]) { delete d.g[c.name]; write = true; } else team.ping = null;
+    }
     if (write) {
       const now = Date.now() / 1000;
+      for (const k of Object.keys(d.g)) if (!(now - d.g[k].t < PING_TTL * 2)) delete d.g[k];
       for (const k of Object.keys(d.p)) if (k !== c.name && !(now - d.p[k].t < 6 * 3600)) delete d.p[k];
       while (JSON.stringify(d).length > 1700) { const old = Object.keys(d.p).filter(k => k !== c.name).sort((a, b) => d.p[a].t - d.p[b].t)[0]; if (!old) break; delete d.p[old]; }
       await teamFetch('PATCH', url, teamBody(d));
     }
     team.mates = leave ? {} : d.p; team.err = ''; team.last = Date.now();
+    team.pings = leave ? {} : d.g;
+    if (!leave) {   // 팀원이 새로 찍은 핑 알림 (처음 연결했을 때 이미 있던 오래된 핑은 알리지 않는다)
+      const first = !team.seen, seen = team.seen || (team.seen = {}), now = Date.now() / 1000;
+      for (const k of Object.keys(d.g)) {
+        const e = d.g[k]; if (!e || !e.m || seen[k] === e.t) continue; seen[k] = e.t;
+        if (k !== c.name && now - e.t < (first ? 30 : PING_TTL)) toast(_f('📍 {0} 님이 핑을 찍었습니다 ({1})', k, (B && B.maps[e.m] || {}).name || '?'));
+      }
+    }
   } catch (e) { if (e.message !== 'rate') team.err = e.message; }
   team.busy = false; teamRender();
 }
@@ -1672,6 +1764,10 @@ viewEl.addEventListener('pointerup', e => {
   if (d && !d.moved) { const r = viewEl.getBoundingClientRect(), m = hit(e.clientX - r.left, e.clientY - r.top); if (m && m.task) focusTask(m.task); }
 });
 viewEl.addEventListener('pointerleave', () => { hover = null; tip.style.display = 'none'; requestDraw(); });
+viewEl.addEventListener('contextmenu', e => {
+  if (e.target.closest('.ov')) return;
+  e.preventDefault(); const r = viewEl.getBoundingClientRect(); pingAt(e.clientX - r.left, e.clientY - r.top);
+});
 viewEl.addEventListener('wheel', e => {
   e.preventDefault(); if (!cur || !(cur.fitS > 0)) return;
   const r = viewEl.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
@@ -1712,6 +1808,7 @@ $('#side').addEventListener('click', e => {
   const li = el.closest('[data-lqi]'); if (li) { pickLq(+li.dataset.lqi); return; }
   const go = el.closest('[data-go]'); if (go) { focusTask(go.dataset.go); return; }
   if (el.closest('[data-tab2]')) { state.tab = 'traders'; save(); renderAll(); return; }
+  const og = el.closest('[data-og]'); if (og) { showObjOnMap(og.dataset.ot, og.dataset.og); return; }
   if (el.closest('.td')) return;
   const row = el.closest('.t'); if (row) { sel = sel === row.dataset.id ? null : row.dataset.id; renderQuests(); buildMarkers(); }
 });
