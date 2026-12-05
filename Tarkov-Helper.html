@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>타르코프 도우미</title>
+<style>
+:root{--bg:#0f1114;--panel:#171a1f;--panel2:#1e2228;--line:#2a2f37;--tx:#d9dde3;--mut:#8b93a1;--acc:#e0b04a;--ok:#5fbf77;--bad:#d9646a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:13px/1.45 "Segoe UI","Malgun Gothic",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:#4a5260}
+button.on{background:var(--acc);border-color:var(--acc);color:#16130a;font-weight:600}
+input[type=text],input[type=number],select{background:#0c0e11;border:1px solid var(--line);border-radius:5px;padding:4px 7px;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:1px solid var(--acc);outline-offset:0}
+a{color:var(--acc)}
+#app{display:flex;height:100%}
+#side{width:400px;flex:none;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);min-height:0}
+#app.noside #side{display:none}
+.hd{padding:9px 11px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row>.grow{flex:1}
+h1{font-size:14px;margin:0;letter-spacing:.3px}
+.mut{color:var(--mut)}
+.bar{height:5px;background:#0c0e11;border-radius:3px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--acc);width:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-radius:0;background:none;padding:8px 0;color:var(--mut);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--tx);border-bottom-color:var(--acc);background:none;font-weight:600}
+.pane{flex:1;min-height:0;display:none;flex-direction:column}
+.pane.on{display:flex}
+.scroll{flex:1;overflow-y:auto;min-height:0}
+.scroll::-webkit-scrollbar{width:9px}.scroll::-webkit-scrollbar-thumb{background:#333a44;border-radius:5px}
+.chips button{padding:2px 8px;border-radius:11px;font-size:12px}
+.grp{position:sticky;top:0;background:var(--panel2);padding:4px 11px;font-weight:600;font-size:12px;border-bottom:1px solid var(--line);border-top:1px solid var(--line);display:flex;justify-content:space-between;z-index:1}
+.t{display:flex;align-items:flex-start;gap:8px;padding:6px 11px;border-bottom:1px solid #20242b;cursor:pointer}
+.t:hover{background:#1b1f25}
+.t.sel{background:#22262e}
+.t .ck{flex:none;width:18px;height:18px;margin-top:1px;border-radius:4px;padding:0;background:#0c0e11;line-height:1;font-size:12px;color:transparent}
+.t.done .ck{background:var(--ok);border-color:var(--ok);color:#0c1a10}
+.t.done .nm{color:var(--mut);text-decoration:line-through}
+.t.locked .nm{color:#7d8592}
+.t .nm{flex:1;min-width:0}
+.en{color:var(--mut);font-size:.92em}
+.tag{display:inline-block;font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.tag.k{color:var(--acc);border-color:#6a5522}.tag.lv{color:var(--bad);border-color:#5a2c30}
+.td{padding:6px 11px 10px 37px;background:#14171b;border-bottom:1px solid var(--line);font-size:12.5px}
+.td .o{display:flex;gap:7px;align-items:flex-start;padding:3px 0}
+.td .o input{margin:2px 0 0;flex:none}
+.td .o.d span.tx{color:var(--mut);text-decoration:line-through}
+.td .cnt{flex:none;display:inline-flex;align-items:center;gap:3px}
+.td .cnt button{padding:0 6px;line-height:18px}
+.td .req{cursor:pointer;text-decoration:underline dotted}
+.td .req.ok{color:var(--ok)}.td .req.no{color:var(--bad)}
+.td .acts{margin-top:7px;display:flex;gap:6px;align-items:center}
+.it{padding:6px 11px;border-bottom:1px solid #20242b;display:flex;gap:8px}
+.it b{flex:none;min-width:52px;text-align:right;color:var(--acc)}
+.it small{display:block;color:var(--mut)}
+.ly{display:flex;align-items:center;gap:8px;padding:4px 11px;cursor:pointer}
+.ly:hover{background:#1b1f25}
+.ly i{width:10px;height:10px;border-radius:50%;flex:none}
+.ly span{flex:1}.ly em{font-style:normal;color:var(--mut);font-size:12px}
+.trd{display:flex;gap:10px;align-items:center;padding:7px 11px;border-bottom:1px solid #20242b;flex-wrap:wrap}
+.trd .grow{flex:1;min-width:120px}.trd small{display:block}
+.lqw{position:relative;padding:2px 11px 6px}
+.lqw input{width:100%}
+#lqDrop{display:none;position:absolute;left:11px;right:11px;top:100%;margin-top:-5px;background:#0c0e11;border:1px solid #3a414c;border-radius:5px;z-index:4;max-height:280px;overflow-y:auto;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+#lqDrop div{padding:4px 8px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#lqDrop div.hi,#lqDrop div:hover{background:#262c36}
+#lqDrop small{color:var(--mut);white-space:nowrap}
+.lqc{display:flex;align-items:center;gap:6px;margin-bottom:4px;color:#fde047}
+.lqc span{flex:1}.lqc button{padding:0 7px}
+.sec{padding:8px 11px 3px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;display:flex;justify-content:space-between;align-items:center}
+.sec button{font-size:11px;padding:0 6px;text-transform:none}
+.ft{flex-wrap:wrap;padding:7px 11px;border-top:1px solid var(--line);display:flex;gap:6px;align-items:center;font-size:12px}
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+#mapbar{display:flex;gap:5px;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+#mapbar .sep{width:1px;align-self:stretch;background:var(--line);margin:0 3px}
+#view{flex:1;position:relative;overflow:hidden;background:#0a0b0d;cursor:grab;touch-action:none;user-select:none}
+#view.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;will-change:transform}
+#world img{position:absolute;max-width:none;image-rendering:auto;pointer-events:none}
+#svgHost{position:absolute;pointer-events:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#tip{position:absolute;display:none;max-width:320px;background:rgba(16,18,22,.96);border:1px solid #3a414c;border-radius:6px;padding:6px 9px;pointer-events:none;font-size:12.5px;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#tip b{display:block}#tip div{color:#aeb5c0}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);pointer-events:none;text-align:center;padding:20px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#262b33;border:1px solid #444c58;border-radius:7px;padding:8px 12px;display:none;gap:10px;align-items:center;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.ov{position:absolute;z-index:3;background:rgba(16,18,22,.7);border:1px solid rgba(80,88,100,.6);border-radius:7px;font-size:12.5px;width:max-content;max-width:300px;backdrop-filter:blur(3px);cursor:default;user-select:none}
+.ov:empty{display:none}
+.ov:hover{background:rgba(16,18,22,.92)}
+.ov h3{margin:0;padding:5px 9px;font-size:12px;display:flex;justify-content:space-between;gap:12px;color:#c9ced6}
+#questP h3{cursor:pointer}
+.ov .bd{max-height:36vh;overflow-y:auto;padding:0 4px 5px}
+.ov .bd::-webkit-scrollbar{width:7px}.ov .bd::-webkit-scrollbar-thumb{background:#3a414c;border-radius:4px}
+.ov .qi,.ov .ni{display:flex;gap:7px;align-items:flex-start;padding:2px 5px;border-radius:4px}
+.ov .qi:hover{background:rgba(255,255,255,.08)}
+.ov .qi input{margin:2px 0 0;flex:none}
+.ov .qi span{cursor:pointer;flex:1}
+.ov .qi.on span{color:var(--acc)}
+.ov .ni b{color:var(--acc);flex:none;min-width:22px}
+.ov .ni small{display:block;color:var(--mut)}
+#questP{right:8px;bottom:26px}
+#needP{left:8px;top:8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:30}
+.modal[hidden]{display:none}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;max-width:460px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.modal h2{margin:0 0 8px;font-size:15px}
+.modal p{margin:0 0 14px;white-space:pre-line;color:#b9c0cb;word-break:break-all}
+#infoP{right:8px;top:8px;padding:5px 9px;max-width:360px;width:auto;pointer-events:none}
+#infoP b{color:#c9ced6;margin-right:4px}
+.hreq{flex-basis:100%;font-size:12px;color:var(--mut)}
+.okc{color:var(--ok)}.noc{color:var(--bad)}
+#credit{position:absolute;right:6px;bottom:4px;font-size:11px;color:#6d7480;background:rgba(10,11,13,.7);padding:1px 6px;border-radius:4px}
+#credit a{color:#8b93a1}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="hd">
+      <div class="row">
+        <h1 data-t="타르코프 도우미">타르코프 도우미</h1>
+        <button data-lang="ko" title="한국어">한글</button>
+        <button data-lang="en" title="English">EN</button>
+        <span class="grow"></span>
+        <button data-mode="regular" data-tt="PvP 데이터·진행도">PvP</button>
+        <button data-mode="pve" data-tt="PvE 데이터·진행도">PvE</button>
+      </div>
+      <div class="row">
+        <label><span data-t="레벨">레벨</span> <input id="lvl" type="number" min="1" max="79" style="width:58px"></label>
+        <label><span data-t="진영">진영</span> <select id="fac"><option>USEC</option><option>BEAR</option></select></label>
+        <span class="grow"></span>
+        <span id="stat" class="mut"></span>
+      </div>
+      <div class="bar"><i id="pbar"></i></div>
+    </div>
+    <div class="tabs">
+      <button data-tab="quests" data-t="퀘스트">퀘스트</button>
+      <button data-tab="items" data-t="아이템">아이템</button>
+      <button data-tab="traders" data-t="상인">상인</button>
+      <button data-tab="hideout" data-t="은신처">은신처</button>
+      <button data-tab="layers" data-t="레이어">레이어</button>
+    </div>
+
+    <div class="pane" id="p-quests">
+      <div class="hd">
+        <div class="row">
+          <input id="q" type="text" class="grow" data-tp="퀘스트·목표 검색  ( / )">
+          <select id="ftr" style="max-width:130px"></select>
+        </div>
+        <div class="row chips" id="fst"></div>
+      </div>
+      <div class="scroll" id="qlist"></div>
+    </div>
+
+    <div class="pane" id="p-items">
+      <div class="hd">
+        <div class="row">
+          <input id="iq" type="text" class="grow" data-tp="아이템 검색">
+          <span class="chips"><button data-isc="avail" data-t="진행 가능">진행 가능</button> <button data-isc="all" data-t="남은 전체">남은 전체</button></span>
+        </div>
+      </div>
+      <div class="scroll" id="ilist"></div>
+    </div>
+
+    <div class="pane" id="p-traders">
+      <div class="scroll" id="tlist"></div>
+    </div>
+
+    <div class="pane" id="p-hideout">
+      <div class="scroll" id="hlist"></div>
+    </div>
+
+    <div class="pane" id="p-layers">
+      <div class="scroll" id="llist"></div>
+    </div>
+
+    <div class="ft">
+      <button id="bexp" data-tt="진행도를 JSON 파일로 저장" data-t="내보내기">내보내기</button>
+      <button id="bimp" data-tt="저장한 JSON 불러오기" data-t="가져오기">가져오기</button>
+      <button id="brst" data-tt="현재 모드의 진행도 초기화" data-t="초기화">초기화</button>
+      <span class="grow" style="flex:1"></span>
+      <button id="bfs" data-tt="게임 폴더 연결 · 진행도 자동 저장"></button>
+      <button id="bref" data-tt="게임 데이터 다시 받기" data-t="데이터 갱신">데이터 갱신</button>
+      <input id="fimp" type="file" accept="application/json" hidden>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="mapbar"></div>
+    <div id="view">
+      <div id="world"><div id="tiles"></div><div id="svgHost"></div></div>
+      <canvas id="cv"></canvas>
+      <div id="needP" class="ov"></div>
+      <div id="infoP" class="ov"></div>
+      <div id="questP" class="ov"></div>
+      <div id="tip"></div>
+      <div id="msg">데이터를 불러오는 중…</div>
+      <div id="credit"><span data-t="데이터·지도:">데이터·지도:</span> <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a></div>
+    </div>
+  </main>
+</div>
+<div id="setup" class="modal" hidden>
+  <div class="box">
+    <h2 data-t="게임 폴더 연결">게임 폴더 연결</h2>
+    <p id="setupTx"></p>
+    <div class="row">
+      <button id="setupGo" class="on"></button>
+      <button id="setupAlt" data-t="다른 폴더 선택" hidden>다른 폴더 선택</button>
+      <button id="setupLog"></button>
+      <span class="grow"></span>
+      <button id="setupSkip"></button>
+    </div>
+  </div>
+</div>
+<div id="teamM" class="modal" hidden>
+  <div class="box">
+    <h2 data-t="팀 위치 공유 (디스코드)">팀 위치 공유 (디스코드)</h2>
+    <p id="teamTx"></p>
+    <div class="row" style="margin-bottom:8px"><label><span data-t="닉네임">닉네임</span> <input id="teamName" type="text" maxlength="16" style="width:150px" autocomplete="off"></label></div>
+    <div class="row" style="margin-bottom:12px"><input id="teamCode" type="password" style="flex:1" data-tp="웹후크 URL 또는 공유 코드 붙여넣기" autocomplete="off"></div>
+    <div class="row">
+      <button id="teamGo" class="on" data-t="연결">연결</button>
+      <button id="teamCopy" data-t="공유 코드 복사">공유 코드 복사</button>
+      <button id="teamOff" data-t="공유 끄기">공유 끄기</button>
+      <span class="grow"></span>
+      <button id="teamClose" data-t="닫기">닫기</button>
+    </div>
+  </div>
+</div>
+<div id="toast"><span id="toastTx"></span><button id="toastUndo" data-t="실행 취소">실행 취소</button></div>
+
+<script>
+'use strict';
+/* ---------- 기본 유틸 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const isAiPmc = n => /^(bear|usec)$/i.test(String(n).trim()) || /pmc/i.test(n);   // 보스 목록에 섞여 오는 AI PMC
+const CFG_URL = 'https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json';
+const DATA_VER = 11, STALE_MS = 6 * 3600e3, LS = 'tkh-state-v1';
+
+const LAYERS = [
+  ['quest', '퀘스트 목표', '#facc15', 1, 'q'],
+  ['exPmc', 'PMC 탈출구', '#4ade80', 1, 'e'], ['exScav', 'Scav 탈출구', '#fb923c', 1, 'e'],
+  ['exShared', '공용 탈출구', '#60a5fa', 1, 'e'], ['transit', '맵 이동 지점', '#c084fc', 1, 'e'],
+  ['loose', '바닥 루팅 (루즈 루팅)', '#e2e8f0', 0, 'l'],
+  ['lock', '열쇠 사용 지점 (잠긴 문)', '#f472b6', 0, 'o'], ['boss', '보스 스폰', '#ef4444', 0, 'o'], ['aipmc', 'AI PMC 스폰', '#f59e0b', 0, 'o'],
+  ['spawn', 'PMC 스폰', '#94a3b8', 0, 'o'], ['hazard', '위험 지역', '#dc2626', 1, 'o'],
+  ['switch', '스위치', '#22d3ee', 0, 'o'], ['stat', '거치 무기', '#a8a29e', 0, 'o'], ['label', '지명', '#ffffff', 1, 'o'],
+];
+const LCOL = Object.fromEntries(LAYERS.map(l => [l[0], l[2]]));
+const DEF_CONT = ['safe', 'bank-safe', 'weapon-box', 'jacket', 'pc-block', 'ground-cache', 'buried-barrel-cache'];
+const PALETTE = ['#f87171','#fbbf24','#a3e635','#34d399','#22d3ee','#818cf8','#e879f9','#fb7185','#fdba74','#bef264','#5eead4','#93c5fd','#c4b5fd','#f9a8d4','#d6d3d1','#fde047'];
+
+/* ---------- 상태 ---------- */
+const state = Object.assign({
+  lang: 'ko', mode: 'regular', level: 1, faction: 'USEC', tab: 'quests', map: 'customs',
+  prog: { regular: { done: {}, obj: {} }, pve: { done: {}, obj: {} } },
+  layers: Object.fromEntries(LAYERS.map(l => [l[0], !!l[3]])), cont: {},
+  fStatus: 'avail', fTrader: '', fMapOnly: false, fKappa: false, showLocked: false, iScope: 'avail',
+}, (() => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } })());
+function normState() {
+  state.layers = state.layers || {}; state.cont = state.cont || {}; state.prog = state.prog || {};
+  if (state.mode !== 'pve') state.mode = 'regular'; if (state.lang !== 'en') state.lang = 'ko';
+for (const l of LAYERS) if (!(l[0] in state.layers)) state.layers[l[0]] = !!l[3];
+for (const m of ['regular', 'pve']) state.prog[m] = Object.assign({ done: {}, obj: {}, tl: {}, rep: {}, track: {}, hide: {}, act: {} }, state.prog[m]);
+}
+normState();
+let saveT;
+const save = () => {
+  state.savedAt = Date.now();
+  clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem(LS, JSON.stringify(state)), 150);
+  queueFsSave();   // 연결된 게임 폴더의 saves/tarkov-helper.json 에도 매번 기록
+};
+const prog = () => state.prog[state.mode];
+
+/* ---------- 언어 ---------- */
+const EN = {
+  '타르코프 도우미': 'Tarkov Helper', '레벨': 'Level', '진영': 'Faction', '퀘스트': 'Quests', '필요 아이템': 'Items needed', '맵 레이어': 'Map layers',
+  'PvP 데이터·진행도': 'PvP data & progress', 'PvE 데이터·진행도': 'PvE data & progress',
+  '퀘스트·목표 검색  ( / )': 'Search quests & objectives  ( / )', '아이템 검색': 'Search items', '진행 가능': 'Available', '남은 전체': 'All remaining',
+  '내보내기': 'Export', '가져오기': 'Import', '초기화': 'Reset', '데이터 갱신': 'Refresh data', '갱신 중…': 'Refreshing…',
+  '진행도를 JSON 파일로 저장': 'Save progress to a JSON file', '저장한 JSON 불러오기': 'Load a saved JSON file', '현재 모드의 진행도 초기화': 'Reset progress for the current mode', '게임 데이터 다시 받기': 'Download game data again',
+  '데이터·지도:': 'Data & maps:', '실행 취소': 'Undo', '모든 상인': 'All traders',
+  '데이터를 불러오는 중… (처음 한 번만 조금 걸립니다)': 'Loading data… (only slow the first time)',
+  '데이터를 받지 못했습니다: {0}\n인터넷 연결을 확인한 뒤 [데이터 갱신]을 눌러 주세요.': 'Could not download data: {0}\nCheck your connection, then press [Refresh data].',
+  '최신 데이터를 받지 못해 저장된 데이터를 사용합니다': 'Could not get the latest data; using the saved copy',
+  '선행 퀘스트 {0}개도 함께 완료 처리했습니다': 'Also marked {0} prerequisite quest(s) as completed',
+  '완료 {0}/{1} · 카파 {2}/{3}': 'Done {0}/{1} · Kappa {2}/{3}',
+  '잠김': 'Locked', '완료': 'Done', '전체': 'All', '현재 맵': 'This map', '카파': 'Kappa',
+  '지금 보고 있는 맵의 퀘스트만': 'Only quests on the map being viewed', '카파 컨테이너 필수 퀘스트만': 'Only quests required for Kappa',
+  '조건에 맞는 퀘스트가 없습니다.': 'No quests match these filters.', '여러 맵': 'Multiple maps', '카파 필수': 'Required for Kappa', '등대지기 필수': 'Required for Lightkeeper', '완료 표시': 'Mark as completed',
+  '요구 레벨': 'Required level', '경험치': 'XP', '선행': 'Requires', ' (수락)': ' (accepted)', ' (실패)': ' (failed)',
+  '맵에 위치 표시됨': 'Location shown on the map', '위치': 'on map', '선택': 'optional', '필요 열쇠': 'Keys needed', '맵에서 보기': 'Show on map', '위키': 'Wiki',
+  ' 외 {0}종 중 택': ' or any of {0} others', '제출·설치 아이템 {0}종': 'Hand-in & plant items: {0}', '레이드에서 발견 필요': 'Must be found in raid', '설치': 'plant', '필요 열쇠 {0}종': 'Keys needed: {0}',
+  '퀘스트 목표': 'Quest objectives', 'PMC 탈출구': 'PMC extracts', 'Scav 탈출구': 'Scav extracts', '공용 탈출구': 'Shared extracts', '맵 이동 지점': 'Transits',
+  '바닥 루팅 (루즈 루팅)': 'Loose loot', '잠긴 문 · 열쇠': 'Locked doors & keys', '보스 스폰': 'Boss spawns', 'PMC 스폰': 'PMC spawns', '위험 지역': 'Hazards', '스위치': 'Switches', '거치 무기': 'Stationary weapons', '지명': 'Place names',
+  '잠긴 퀘스트 위치도 표시': 'Also show locked quests', '탈출구': 'Extracts', '루팅 컨테이너': 'Loot containers', '모두 켜기': 'All on', '모두 끄기': 'All off',
+  '이 맵에는 컨테이너 정보가 없습니다.': 'No container data for this map.', '바닥 루팅': 'Loose loot', '아이템 이름으로 스폰 지점 찾기': 'Find spawn points by item name', '기타': 'Other',
+  '기본': 'Base', '맵 전체 보기 (F)': 'Fit whole map (F)', '전체 보기': 'Fit map', '사이드바 접기/펴기 (Q)': 'Toggle sidebar (Q)',
+  '표시할 수 있는 맵이 없습니다.': 'No maps available.', '지도를 불러오는 중…': 'Loading map…', '지도 이미지를 불러오지 못했습니다. 마커만 표시합니다.': 'Could not load the map image. Showing markers only.',
+  '\n… 외 {0}종': '\n… and {0} more', '컨테이너': 'Container', '차량 트렁크': 'Car trunk', '잠긴 문': 'Locked door', '맵 이동': 'Transit',
+  '클릭하면 퀘스트 열기': 'Click to open the quest', '이 퀘스트는 지도에 표시할 위치 정보가 없습니다': 'This quest has no location data to show on the map',
+  '진행도를 불러왔습니다': 'Progress imported', '이 앱에서 내보낸 파일이 아닙니다': 'This file was not exported from this app',
+  '{0} 진행도를 모두 지울까요?': 'Erase all {0} progress?',
+  '위치 추적': 'Track position', '게임 스크린샷으로 내 위치 표시 (Shift+클릭: 폴더 다시 선택)': 'Show my position from game screenshots (Shift+click: pick the folder again)',
+  '이 브라우저는 폴더 감시를 지원하지 않습니다. Chrome 또는 Edge에서 열어 주세요.': 'This browser cannot watch folders. Please open this in Chrome or Edge.',
+  '위치 추적 시작 — 게임에서 스크린샷을 찍으면 내 위치가 표시됩니다': 'Tracking started — take a screenshot in game to show your position',
+  '위치 추적을 껐습니다': 'Tracking stopped', '폴더를 읽을 수 없어 위치 추적을 중단했습니다': 'Could not read the folder; tracking stopped',
+  '폴더를 열지 못했습니다': 'Could not open the folder',
+  '선택한 맵의 범위를 벗어난 위치입니다. 맵이 맞는지 확인해 주세요.': 'That position is outside the selected map. Check that the right map is selected.',
+  '내 위치': 'My position',
+  '아이템': 'Items', '레이어': 'Layers', '은신처': 'Hideout', '보스': 'Bosses', '군즈': 'Goons', '최근 목격': 'last seen',
+  '{0}분 전': '{0} min ago', '{0}시간 전': '{0} h ago', '{0}일 전': '{0} d ago',
+  '현재 지어진 레벨을 선택하면 다음 단계 재료가 표시되고, 아이템 탭에도 합산됩니다.': 'Pick the level you have built; the next upgrade\'s materials show here and are added to the Items tab.',
+  '은신처 재료 {0}종': 'Hideout materials: {0}',
+  '· 게임 로그: 연결됨 (맵 자동 전환 · 퀘스트 자동 완료)': '· Game logs: connected (auto map switch · auto quest completion)',
+  '· 게임 로그: 권한 확인 필요 — 아래 [게임 로그 다시 연결]을 눌러 주세요.': '· Game logs: permission needed — press [Reconnect game logs] below.',
+  '게임 로그 폴더도 연결하면 레이드에 들어갈 때 맵이 자동으로 바뀌고, 퀘스트 완료가 자동으로 체크됩니다.\n게임 설치 폴더 안의 Logs 폴더를 선택하세요.\n(Steam: steamapps\\common\\Escape from Tarkov\\build\\Logs)': 'Connect the game log folder too and the map switches automatically when you enter a raid, and finished quests are checked off automatically.\nChoose the Logs folder inside the game install folder.\n(Steam: steamapps\\common\\Escape from Tarkov\\build\\Logs)',
+  '로그 기록에서 완료 퀘스트 가져오기': 'Import completed quests from logs', '게임 로그 다시 연결': 'Reconnect game logs', '게임 로그 폴더 연결': 'Connect game log folder',
+  '이 폴더에서 게임 로그(log_… 폴더)를 찾지 못했습니다. Logs 폴더를 선택해 주세요.': 'No game logs (log_… folders) found here. Choose the Logs folder.',
+  '게임 로그 연결됨 — 맵 자동 전환 · 퀘스트 자동 완료': 'Game logs connected — auto map switch · auto quest completion',
+  '맵 자동 전환: {0}': 'Map switched: {0}', '게임 모드에 맞춰 {0} 진행도로 전환했습니다': 'Switched to {0} progress to match the game',
+  '퀘스트 완료: {0}': 'Quest completed: {0}', '게임 로그를 읽는 중…': 'Reading game logs…',
+  '로그에서 새로 반영할 완료 퀘스트가 없습니다': 'No new completed quests found in the logs',
+  '게임 로그({0} ~ {1})에서 아직 체크되지 않은 퀘스트 기록을 찾았습니다.\n\n완료: PvP {2}개 · PvE {3}개\n진행 중(선행 퀘스트만 완료 처리): PvP {4}개 · PvE {5}개\n\n진행도에 반영할까요?': 'Found quest records in the game logs ({0} – {1}) that are not checked yet.\n\nCompleted: PvP {2} · PvE {3}\nIn progress (only prerequisites get checked): PvP {4} · PvE {5}\n\nApply to your progress?',
+  '로그 기록을 진행도에 반영했습니다': 'Log history applied to your progress',
+  '해금 단계 {0}': 'unlock tier {0}', '진행 중': 'active', '수락함 표시': 'Mark as accepted', '수락 해제': 'Unmark accepted', '진행 중 표시 {0}개': '{0} marked active',
+  '해금 조건: 게임 내 숨은 진행 단계 {0}. 같은 묶음의 퀘스트를 수락하거나 완료하면 자동으로 열립니다.': 'Unlock: hidden in-game progress tier {0}. Opens automatically once you accept or complete a quest from the same group.',
+  '게임 로그({0} ~ {1})의 퀘스트 기록을 진행도에 반영할까요?': 'Apply quest records from the game logs ({0} – {1}) to your progress?',
+  '완료 추가 {0}개': '{0} completions to add', '변경 없음': 'no change',
+  '{0} 초기화(프레스티지) 감지 → 그 이후 기록 기준으로 맞춤, 이전 완료 {1}개 해제': 'reset (prestige) detected on {0} → synced to records after it, {1} earlier completions cleared',
+  '게임 폴더 연결': 'Connect game folder', '게임 폴더 연결 · 진행도 자동 저장': 'Connect game folder · auto-save progress', '📁 폴더 연결': '📁 Connect folder',
+  '다른 폴더 선택': 'Choose another folder', '폴더 선택': 'Choose folder', '다시 연결': 'Reconnect', '나중에': 'Later', '닫기': 'Close',
+  '타르코프 문서 폴더를 선택해 주세요.\n보통 [문서\\Escape from Tarkov] 폴더입니다.\n\n· 그 안의 Screenshots 폴더로 내 위치를 추적합니다.\n· saves 폴더를 만들어 진행도를 JSON 파일로 자동 저장합니다.\n\n브라우저가 "파일 수정 허용"을 물으면 허용해 주세요.':
+    'Choose your Tarkov documents folder.\nUsually [Documents\\Escape from Tarkov].\n\n· Its Screenshots folder is used to track your position.\n· A saves folder is created and progress is auto-saved there as JSON.\n\nIf the browser asks to allow editing files, allow it.',
+  '저장된 폴더 "{0}"에 다시 접근하려면 브라우저 권한 확인이 필요합니다.\n[다시 연결]을 누르고 허용해 주세요.': 'The browser needs to confirm access to the saved folder "{0}" again.\nPress [Reconnect] and allow it.',
+  '연결됨: {0}\n· 스크린샷 폴더: {1}\n· 저장 파일: {0}\\saves\\tarkov-helper.json\n· 마지막 저장: {2}': 'Connected: {0}\n· Screenshots folder: {1}\n· Save file: {0}\\saves\\tarkov-helper.json\n· Last saved: {2}',
+  '폴더 연결됨: {0}': 'Folder connected: {0}', '저장 파일에서 진행도를 불러왔습니다': 'Progress loaded from the save file',
+  'saves 폴더에 저장하지 못했습니다': 'Could not write to the saves folder', '폴더 접근 권한이 허용되지 않았습니다': 'Folder access was not allowed',
+  '이 폴더는 브라우저가 허용하지 않습니다. [문서\\Escape from Tarkov] 폴더를 선택해 주세요.': 'The browser does not allow this folder. Choose [Documents\\Escape from Tarkov].',
+  '가장 최근 스크린샷의 위치를 불러왔습니다 ({0})': 'Loaded the position from the latest screenshot ({0})',
+  '이 맵의 진행 가능 퀘스트': 'Available quests on this map', '추적': 'tracked', '챙겨갈 퀘스트 아이템': 'Quest items to bring', '추적 퀘스트만': 'tracked quests only',
+  '체크하면 추적 대상으로 지정 (지도에 추적 퀘스트만 표시)': 'Check to track (the map then shows tracked quests only)', '추적 중인 퀘스트': 'Tracked quest',
+  '마커': 'marker', '열쇠': 'key', '조건': 'Requires',
+  '같은 닉네임을 쓰는 팀원이 있어 내 닉네임을 {0}(으)로 바꿨습니다': 'A teammate uses the same nickname, so yours was changed to {0}',
+  '팀원이 같은 웹후크 URL을 그대로 붙여넣어도 자동으로 같은 방에 연결됩니다.': 'Teammates can also paste the same webhook URL and will join the same room automatically.', '나': 'me',
+  '팀': 'Team', '팀 위치 공유 (디스코드)': 'Team position sharing (Discord)', '닉네임': 'Nickname', '웹후크 URL 또는 공유 코드 붙여넣기': 'Paste a webhook URL or share code',
+  '연결': 'Connect', '공유 코드 복사': 'Copy share code', '공유 끄기': 'Stop sharing', '방금': 'just now',
+  '디스코드 채널의 웹후크를 통해 팀원끼리 마지막 위치를 공유합니다. 봇이나 서버는 필요 없습니다.\n\n· 방을 만드는 사람: 디스코드 채널 설정 → 연동 → 웹후크 → 새 웹후크 → [웹후크 URL 복사]로 받은 주소를 붙여넣고 [연결]. 그다음 [공유 코드 복사]로 팀원에게 전달.\n· 팀원: 받은 공유 코드를 붙여넣고 [연결].\n\n위치는 스크린샷을 찍을 때 갱신됩니다. 웹후크 URL과 공유 코드는 그 채널에 글을 쓸 수 있는 비밀 값이니 팀원에게만 주세요.':
+    'Share last known positions with teammates through a Discord channel webhook. No bot or server needed.\n\n· Host: Discord channel settings → Integrations → Webhooks → New Webhook → [Copy Webhook URL], paste it here and press [Connect]. Then send teammates the code from [Copy share code].\n· Teammates: paste the share code and press [Connect].\n\nPositions update when you take a screenshot. The webhook URL and share code are secrets that allow posting to that channel — give them to teammates only.',
+  '공유 중 — 닉네임: {0}\n팀원: {1}\n마지막 동기화: {2}': 'Sharing — nickname: {0}\nTeammates: {1}\nLast sync: {2}', '없음': 'none', '오류: {0}': 'Error: {0}',
+  '닉네임을 입력해 주세요': 'Enter a nickname', '웹후크 URL 또는 공유 코드 형식이 아닙니다': 'That is not a webhook URL or share code',
+  '디스코드 연결 실패: {0}': 'Discord connection failed: {0}', '팀 위치 공유를 시작했습니다': 'Team sharing started', '팀 위치 공유를 껐습니다': 'Team sharing stopped', '클립보드에 복사하지 못했습니다': 'Could not copy to the clipboard',
+  '공유 코드를 복사했습니다. 팀원에게만 전달하세요.': 'Share code copied. Give it to teammates only.', '이 메시지는 팀 위치 공유용이 아닙니다': 'That message is not a team sharing message', 'AI PMC 스폰': 'AI PMC spawns',
+  '모든 권한 허용': 'Allow all permissions', '폴더 연결 완료': 'Folders connected',
+  '[모든 권한 허용]을 누른 뒤 브라우저 창에서 허용해 주세요.\n"방문할 때마다 허용"을 고르면 다음부터는 묻지 않고 바로 연결됩니다.': 'Press [Allow all permissions], then allow in the browser prompt.\nChoose "Allow on every visit" and it will connect without asking next time.',
+  '일부 권한이 허용되지 않았습니다. 한 번 더 눌러 주세요.': 'Some permissions were not granted. Please press it once more.',
+  '열쇠 사용 지점 (잠긴 문)': 'Key locations (locked doors)', '퀘스트에 필요한 열쇠': 'key needed for a quest', '검색 해제': 'Clear search',
+  '이 맵에 해당 아이템의 스폰 지점이 없습니다': 'No spawn points for that item on this map', '체크한 퀘스트의 목표만 지도에 표시됩니다': 'Only checked quests show their objectives on the map',
+  '상인': 'Traders', '상인 조건': 'Trader req.', '호감도': 'Rep',
+  '상인 레벨(LL)과 호감도를 입력하면 퀘스트 잠금 판정에 반영됩니다. 입력하지 않은 상인은 LL1 · 호감도 0으로 봅니다.': 'Enter trader loyalty levels (LL) and reputation; quest lock status uses them. Traders left untouched count as LL1 · rep 0.',
+  '이 조건으로 잠긴 퀘스트 {0}개': '{0} quest(s) locked by this', '진행도를 초기화했습니다': 'Progress reset',
+};
+const _ = s => state.lang === 'en' ? (EN[s] ?? s) : s;
+const _f = (s, ...a) => _(s).replace(/\{(\d)\}/g, (m, i) => a[i]);
+function applyLang() {
+  document.documentElement.lang = state.lang; document.title = _('타르코프 도우미');
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = _(e.dataset.t));
+  document.querySelectorAll('[data-tp]').forEach(e => e.placeholder = _(e.dataset.tp));
+  document.querySelectorAll('[data-tt]').forEach(e => e.title = _(e.dataset.tt));
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === state.lang));
+  updateFsUi();
+}
+let q = '', iq = '', lq = '', sel = null;   // 검색어, 선택된 퀘스트
+
+/* ---------- IndexedDB 캐시 ---------- */
+const idb = (() => {
+  let p;
+  const open = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('tkh', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  return {
+    async get(k) { try { const db = await open(); return await new Promise((res, rej) => { const g = db.transaction('kv').objectStore('kv').get(k); g.onsuccess = () => res(g.result); g.onerror = () => rej(g.error); }); } catch { return undefined; } },
+    async set(k, v) { try { const db = await open(); await new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); } catch {} },
+  };
+})();
+
+/* ---------- 데이터 받아서 가볍게 가공 ---------- */
+async function fetchBundle(mode, lang) {
+  const base = `https://json.tarkov.dev/${mode}/`;
+  const j = async (f, opt) => {
+    try { const r = await fetch(base + f); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return (await r.json()).data; }
+    catch (e) { if (opt) return {}; throw e; }
+  };
+  const hidP = j('hideout', 1), hkoP = j('hideout_' + lang, 1);
+  const ienP = lang === 'en' ? Promise.resolve({}) : j('items_en', 1);   // 영문 아이템명 검색용
+  const tenP = lang === 'en' ? Promise.resolve({}) : j('tasks_en', 1);   // 한글 모드에서 영문 퀘스트명 병기용
+  const [tasks, tko, maps, mko, traders, trko, iko, cfg] = await Promise.all([
+    j('tasks'), j('tasks_' + lang, 1), j('maps'), j('maps_' + lang, 1), j('traders'), j('traders_' + lang, 1), j('items_' + lang, 1),
+    fetch(CFG_URL).then(r => { if (!r.ok) throw new Error('맵 설정: HTTP ' + r.status); return r.json(); }),
+  ]);
+  const ten = await tenP, hid = await hidP, hko = await hkoP;
+  const names = {};
+  for (const k in iko) if (k.endsWith(' Name')) names[k.slice(0, -5)] = iko[k];
+  const iname = id => names[id] || tko[id + ' Name'] || id;
+  const ien = await ienP, namesEn = {};
+  for (const k in ien) if (k.endsWith(' Name') && ien[k] !== names[k.slice(0, -5)]) namesEn[k.slice(0, -5)] = ien[k];
+  const r2 = n => Math.round(n * 100) / 100;
+  const P = p => [r2(p.x), r2(p.y), r2(p.z)];
+  const OL = o => (o && o.length > 2) ? o.map(p => [r2(p.x), r2(p.z)]) : null;
+
+  const contName = {}, contById = {};
+  for (const c of Object.values(maps.lootContainers || {})) { contById[c.id] = c.normalizedName; contName[c.normalizedName] = mko[c.name] || c.normalizedName; }
+  const mobName = {};
+  for (const m of Object.values(maps.mobs || {})) mobName[m.id] = mko[m.name] || m.name || m.id;
+
+  const mapsOut = {}, mapNames = {};
+  for (const m of Object.values(maps.maps)) {
+    mapNames[m.id] = mko[m.name] || m.normalizedName;
+    const boss = [], seen = new Set();
+    for (const b of m.bosses || []) for (const s of b.spawnLocations || []) for (const p of s.positions || []) {
+      const k = b.mob + Math.round(p.x) + ',' + Math.round(p.z); if (seen.has(k)) continue; seen.add(k);
+      boss.push({ n: mobName[b.mob] || b.mob, c: Math.round((b.spawnChance || 0) * (s.chance ?? 1) * 100), z: s.name, p: P(p) });
+    }
+    mapsOut[m.normalizedName] = {
+      id: m.id, nn: m.normalizedName, name: mapNames[m.id], scene: m.scenePath || '',
+      bi: (() => { const o = {}; for (const b of m.bosses || []) { const n = mobName[b.mob] || b.mob, c = Math.round((b.spawnChance || 0) * 100); if (!(n in o) || o[n] < c) o[n] = c; } return Object.entries(o).map(([n, c]) => ({ n, c })).sort((a, b) => b.c - a.c); })(),
+      ex: (m.extracts || []).map(e => ({ n: mko[e.name] || e.name, f: e.faction, p: P(e.position),
+        req: (e.transferItem && e.transferItem.item) ? { n: iname(e.transferItem.item), c: e.transferItem.count || 1 } : null })),
+      tr: (m.transits || []).map(t => ({ n: mko[t.description] || t.description, p: P(t.position) })),
+      lock: (m.locks || []).map(l => ({ n: iname(l.key), t: l.lockType, p: P(l.position) })),
+      hz: (m.hazards || []).map(h => ({ n: mko[h.name] || h.name, p: P(h.position), o: OL(h.outline) })),
+      lc: (m.lootContainers || []).filter(c => c.position).map(c => ({ c: contById[c.lootContainer] || 'unknown', p: P(c.position) })),
+      ll: (m.lootLoose || []).map(l => ({ p: P(l.position), i: l.items || [] })),
+      sp: (m.spawns || []).filter(s => s.categories.includes('player') && (s.sides.includes('pmc') || s.sides.includes('all'))).map(s => P(s.position)),
+      boss,
+      sw: (m.switches || []).filter(s => s.position).map(s => P(s.position)),
+      st: (m.stationaryWeapons || []).filter(s => s.position).map(s => P(s.position)),
+    };
+  }
+
+  const qi = {};
+  for (const x of Object.values(tasks.questItems || {})) qi[x.id] = tko[x.name] || iko[x.name] || '';
+  const tasksOut = Object.values(tasks.tasks).map(t => {
+    const keys = [...new Set((t.neededKeys || []).flatMap(k => (k.keys || []).map(iname)))];
+    return {
+      id: t.id, name: tko[t.name] || t.normalizedName || t.id, en: (ten[t.name] && ten[t.name] !== tko[t.name]) ? ten[t.name] : '', trader: t.trader, lvl: t.minPlayerLevel || 0,
+      req: (t.taskRequirements || []).map(r => ({ id: r.task, st: r.status || ['complete'] })),
+      gv: (() => { const g = (t.otherRequirements || []).find(r => r.type === 'globalVariable' && r.variableId); return g ? { v: g.variableId, n: +g.value || 0 } : null; })(),
+      rs: !!t.restartable, kappa: !!t.kappaRequired, lk: !!t.lightkeeperRequired, faction: t.factionName || 'Any', map: t.map || null,
+      wiki: t.wikiLink || '', xp: t.experience || 0, keys,
+      keysByMap: (t.neededKeys || []).flatMap(k => (k.keys || []).map(id => ({ m: k.map, n: iname(id) }))),
+      treq: (t.traderRequirements || []).filter(r => r.trader && r.value != null && (r.requirementType === 'level' || r.requirementType === 'reputation'))
+        .map(r => ({ t: r.trader, k: r.requirementType, c: r.compareMethod || '>=', v: r.value })),
+      obj: (t.objectives || []).map(o => ({
+        id: o.id, text: tko[o.description] || o.description || o.type, type: o.type, opt: !!o.optional, count: o.count || 1,
+        maps: o.maps || [], fir: !!o.foundInRaid, marker: typeof o.markerItem === 'string' ? iname(o.markerItem) : '', qi: o.questItem ? (qi[o.questItem] || '') : '',
+        items: (o.items && o.items.length) ? { id: o.items[0], n: o.items.length, name: iname(o.items[0]), en: namesEn[o.items[0]] || '' } : null,
+        zones: (o.zones || []).filter(z => z.position).map(z => ({ m: z.map, p: P(z.position), o: OL(z.outline) })),
+        locs: (o.possibleLocations || []).flatMap(l => (l.positions || []).map(p => ({ m: l.map, p: P(p) }))),
+      })),
+    };
+  });
+
+  const cfgOut = [];
+  for (const g of cfg) {
+    const c = (g.maps || []).find(m => m.projection === 'interactive' && (m.svgPath || m.tilePath));
+    if (!c || !mapsOut[g.normalizedName]) continue;
+    cfgOut.push({
+      nn: g.normalizedName, alt: (c.altMaps || []).filter(a => mapsOut[a]), transform: c.transform, rot: c.coordinateRotation || 0,
+      bounds: c.bounds, svgBounds: c.svgBounds || null, svg: c.svgPath || null, svgLayer: c.svgLayer || null, tile: c.tilePath || null,
+      tileSize: c.tileSize || 256, minZoom: c.minZoom || 0, maxZoom: c.maxZoom || 5,
+      layers: (c.layers || []).map(l => ({ name: l.name, svgLayer: l.svgLayer || null, tile: l.tilePath || null, ext: l.extents || [] })),
+      labels: (c.labels || []).filter(l => l.position && l.text).map(l => ({ p: l.position, t: l.text })),
+    });
+  }
+  const order = ['ground-zero', 'customs', 'factory', 'woods', 'interchange', 'shoreline', 'reserve', 'lighthouse', 'streets-of-tarkov', 'the-lab'];
+  cfgOut.sort((a, b) => ((order.indexOf(a.nn) + 1) || 99) - ((order.indexOf(b.nn) + 1) || 99));
+
+  const goons = (maps.goonReports || []).map(g => ({ map: g.map, ts: +g.timestamp })).filter(g => g.ts).sort((a, b) => b.ts - a.ts)[0] || null;
+  const hideout = Object.values(hid || {}).filter(s => s && Array.isArray(s.levels)).map(s => ({
+    id: s.id, name: hko[s.name] || s.normalizedName || s.id,
+    levels: s.levels.slice().sort((a, b) => a.level - b.level).map(l => ({
+      lv: l.level,
+      items: (l.itemRequirements || []).map(r => ({ id: r.item, name: iname(r.item), en: namesEn[r.item] || '', n: r.count || 1, fir: /foundInRaid[^}]*true/i.test(JSON.stringify(r.attributes || '')) })),
+      st: (l.stationLevelRequirements || []).map(r => ({ s: r.station, lv: r.level })),
+      tr: (l.traderRequirements || []).filter(r => r.trader && (!r.requirementType || r.requirementType === 'level')).map(r => ({ t: r.trader, lv: r.value ?? r.level ?? 1 })),
+    })),
+  })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  return {
+    goons, hideout, namesEn,
+    ver: DATA_VER, ts: Date.now(), maps: mapsOut, mapNames, cfg: cfgOut, tasks: tasksOut, names, contName,
+    traders: Object.values(traders).map(t => ({ id: t.id, name: trko[t.name] || t.normalizedName, max: (t.levels || []).length || 4 })),
+  };
+}
+
+/* ---------- 번들 적용 ---------- */
+let B = null, taskById = {}, mapGroupOfId = {}, ST = {}, traderById = {}, needLL = new Set(), needRep = new Set();
+function applyBundle(b) {
+  B = b; taskById = {}; mapGroupOfId = {}; traderById = {}; needLL = new Set(); needRep = new Set();
+  for (const t of B.traders) traderById[t.id] = t;
+  for (const t of B.tasks) {
+    taskById[t.id] = t;
+    for (const r of t.treq) (r.k === 'level' ? needLL : needRep).add(r.t);
+    t.search = (t.name + ' ' + (t.en || '') + ' ' + t.obj.map(o => o.text + ' ' + (o.items ? o.items.name + ' ' + (o.items.en || '') : '') + ' ' + o.qi).join(' ')).toLowerCase();
+    t.mapSet = new Set(t.map ? [t.map] : []);
+    for (const o of t.obj) { o.maps.forEach(m => t.mapSet.add(m)); o.zones.forEach(z => t.mapSet.add(z.m)); o.locs.forEach(l => t.mapSet.add(l.m)); }
+  }
+  for (const c of B.cfg) { mapGroupOfId[B.maps[c.nn].id] = c.nn; for (const a of c.alt) mapGroupOfId[B.maps[a].id] = c.nn; }
+  if (!B.cfg.some(c => c.nn === state.map)) state.map = B.cfg[0] ? B.cfg[0].nn : '';
+  for (const n in B.contName) if (!(n in state.cont)) state.cont[n] = DEF_CONT.includes(n);
+  const used = new Set(B.tasks.map(t => t.trader));
+  $('#ftr').innerHTML = '<option value="">' + _('모든 상인') + '</option>' + B.traders.filter(t => used.has(t.id)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  $('#ftr').value = state.fTrader;
+  renderMapBar(); renderAll(); loadMap(state.map);
+}
+
+async function boot(force) {
+  const mode = state.mode, lang = state.lang, key = 'bundle-' + mode + '-' + lang;
+  const cached = force ? null : await idb.get(key);
+  const good = cached && cached.ver === DATA_VER;
+  if (good && mode === state.mode && lang === state.lang) applyBundle(cached);
+  if (good && Date.now() - cached.ts < STALE_MS) return;
+  if (!good) setMsg('데이터를 불러오는 중… (처음 한 번만 조금 걸립니다)');
+  $('#bref').textContent = _('갱신 중…');
+  try {
+    const b = await fetchBundle(mode, lang);
+    await idb.set(key, b);
+    if (mode === state.mode && lang === state.lang) applyBundle(b);
+  } catch (e) {
+    console.error(e);
+    if (!good) setMsg(_f('데이터를 받지 못했습니다: {0}\n인터넷 연결을 확인한 뒤 [데이터 갱신]을 눌러 주세요.', e.message));
+    else toast('최신 데이터를 받지 못해 저장된 데이터를 사용합니다');
+  }
+  $('#bref').textContent = _('데이터 갱신');
+}
+const setMsg = t => { $('#msg').textContent = t ? _(t) : ''; $('#msg').style.display = t ? 'flex' : 'none'; };
+
+/* ---------- 퀘스트 상태 계산 ---------- */
+const myTask = t => t.faction === 'Any' || t.faction === state.faction;
+const tname = t => esc(t.name) + (t.en ? ` <span class="en">(${esc(t.en)})</span>` : '');   // 데뷔 (Debut)
+function computeStatus() {
+  ST = {}; const P = prog(), act = P.act || {};
+  // 숨은 진행 단계(게임 내부 변수)로 열리는 퀘스트: 같은 묶음에서 수락·완료한 퀘스트의 최고 단계까지 열린 것으로 본다
+  poolLv = {};
+  for (const t of B.tasks) if (t.gv && (P.done[t.id] || act[t.id])) poolLv[t.gv.v] = Math.max(poolLv[t.gv.v] || 0, t.gv.n);
+  const f = id => {
+    if (ST[id]) return ST[id];
+    const t = taskById[id]; if (!t) return 'done';
+    if (P.done[id]) return ST[id] = 'done';
+    if (act[id]) return ST[id] = 'avail';   // 게임에서 이미 수락한 퀘스트
+    ST[id] = 'locked';
+    let ok = t.lvl <= state.level && t.treq.every(treqOk) && gvOk(t);
+    for (const r of t.req) if (!reqOk(r, f)) { ok = false; break; }
+    return ST[id] = ok ? 'avail' : 'locked';
+  };
+  for (const t of B.tasks) f(t.id);
+}
+function reqOk(r, f = id => ST[id]) {
+  const t = taskById[r.id]; if (!t || !myTask(t)) return true;
+  const s = f(r.id);
+  if (r.st.includes('complete') && s === 'done') return true;
+  if (r.st.includes('active') && (s === 'avail' || s === 'done')) return true;
+  if (r.st.includes('failed') && !r.st.includes('complete') && s !== 'done') return true;
+  return false;
+}
+const objDone = (t, o) => !!prog().done[t.id] || (prog().obj[o.id] || 0) >= o.count;
+const useCounter = o => o.count > 1 && o.count <= 99;
+let poolLv = {};
+const gvOk = t => !t.gv || (poolLv[t.gv.v] || 0) >= t.gv.n;
+/* 상인 레벨(LL)·호감도 조건 */
+const tLvl = id => (prog().tl || {})[id] || 1, tRep = id => (prog().rep || {})[id] || 0;
+function treqOk(r) {
+  const a = r.k === 'level' ? tLvl(r.t) : tRep(r.t), v = r.v;
+  return r.c === '>=' ? a >= v : r.c === '>' ? a > v : r.c === '<=' ? a <= v : r.c === '<' ? a < v : a === v;
+}
+const treqText = r => (traderById[r.t] ? traderById[r.t].name : '?') + (r.k === 'level' ? ' LL' + r.v : ` ${_('호감도')} ${({ '>=': '≥', '<=': '≤' })[r.c] || r.c} ${r.v}`);
+
+function setDone(id, v) {
+  const P = prog(), snap = JSON.stringify(P.done);
+  if (!v) { delete P.done[id]; changed(); return; }
+  let n = 0; const stack = [id];
+  while (stack.length) {
+    const x = stack.pop(); if (P.done[x] || !taskById[x]) continue;
+    P.done[x] = 1; n++; if (P.act) delete P.act[x];
+    for (const r of taskById[x].req) if (r.st.includes('complete') && taskById[r.id] && myTask(taskById[r.id])) stack.push(r.id);
+  }
+  changed();
+  if (n > 1) toast(_f('선행 퀘스트 {0}개도 함께 완료 처리했습니다', n - 1), () => { P.done = JSON.parse(snap); changed(); });
+}
+function changed() { save(); renderAll(); buildMarkers(); }
+
+/* ---------- 사이드바: 퀘스트 ---------- */
+function renderAll() {
+  if (!B) return;
+  computeStatus();
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + state.tab));
+  $('#lvl').value = state.level; $('#fac').value = state.faction;
+  const mine = B.tasks.filter(myTask), d = mine.filter(t => ST[t.id] === 'done').length;
+  const k = mine.filter(t => t.kappa), kd = k.filter(t => ST[t.id] === 'done').length;
+  $('#stat').textContent = _f('완료 {0}/{1} · 카파 {2}/{3}', d, mine.length, kd, k.length);
+  $('#pbar').style.width = (mine.length ? d / mine.length * 100 : 0) + '%';
+  if (state.tab === 'quests') renderQuests();
+  else if (state.tab === 'items') renderItems();
+  else if (state.tab === 'traders') renderTraders();
+  else if (state.tab === 'hideout') renderHideout();
+  else renderLayers();
+}
+const curIds = () => cur ? cur.ids : new Set();
+function renderQuests() {
+  const ids = state.fMapOnly ? curIds() : null, qq = q.trim().toLowerCase();
+  const base = B.tasks.filter(t => myTask(t) && (!state.fTrader || t.trader === state.fTrader) && (!state.fKappa || t.kappa)
+    && (!ids || [...t.mapSet].some(m => ids.has(m))) && (!qq || t.search.includes(qq)));
+  const cnt = { avail: 0, locked: 0, done: 0 };
+  base.forEach(t => cnt[ST[t.id]]++);
+  const chip = (k, label, n) => `<button data-fst="${k}" class="${state.fStatus === k ? 'on' : ''}">${_(label)} ${n}</button>`;
+  $('#fst').innerHTML = chip('avail', '진행 가능', cnt.avail) + chip('locked', '잠김', cnt.locked) + chip('done', '완료', cnt.done) + chip('all', '전체', base.length)
+    + `<span class="grow" style="flex:1"></span><button data-tog="fMapOnly" class="${state.fMapOnly ? 'on' : ''}" title="${_('지금 보고 있는 맵의 퀘스트만')}">${_('현재 맵')}</button><button data-tog="fKappa" class="${state.fKappa ? 'on' : ''}" title="${_('카파 컨테이너 필수 퀘스트만')}">${_('카파')}</button>`;
+  const list = base.filter(t => state.fStatus === 'all' || ST[t.id] === state.fStatus);
+  const by = {}; list.forEach(t => (by[t.trader] = by[t.trader] || []).push(t));
+  let h = '';
+  for (const tr of B.traders) {
+    const a = by[tr.id]; if (!a) continue;
+    h += `<div class="grp"><span>${esc(tr.name)}</span><span class="mut">${a.length}</span></div>`;
+    for (const t of a) h += taskRow(t);
+  }
+  const el = $('#qlist'), top = el.scrollTop;
+  el.innerHTML = h || `<div class="it mut">${_('조건에 맞는 퀘스트가 없습니다.')}</div>`;
+  el.scrollTop = top;
+}
+function taskRow(t) {
+  const s = ST[t.id];
+  let tags = '';
+  if (t.map) tags += `<span class="tag">${esc(B.mapNames[t.map] || '')}</span>`;
+  else if (t.mapSet.size > 1) tags += `<span class="tag">${_('여러 맵')}</span>`;
+  if (s === 'locked' && t.lvl > state.level) tags += `<span class="tag lv">Lv.${t.lvl}</span>`;
+  if (s === 'locked') for (const r of t.treq) if (!treqOk(r)) tags += `<span class="tag lv">${esc(treqText(r))}</span>`;
+  if (s === 'locked' && !gvOk(t)) tags += `<span class="tag lv">${_f('해금 단계 {0}', t.gv.n)}</span>`;
+  if (s === 'avail' && (prog().act || {})[t.id]) tags += `<span class="tag">${_('진행 중')}</span>`;
+  if (t.kappa) tags += `<span class="tag k" title="${_('카파 필수')}">K</span>`;
+  if (t.lk) tags += `<span class="tag k" title="${_('등대지기 필수')}">LK</span>`;
+  if ((prog().track || {})[t.id]) tags += `<span class="tag k" title="${_('추적 중인 퀘스트')}">📌</span>`;
+  let h = `<div class="t ${s}${sel === t.id ? ' sel' : ''}" data-id="${t.id}"><button class="ck" data-ck="${t.id}" title="${_('완료 표시')}">✓</button><div class="nm">${tname(t)}${tags}</div></div>`;
+  if (sel === t.id) h += taskDetail(t);
+  return h;
+}
+function taskDetail(t) {
+  const P = prog(), dn = !!P.done[t.id];
+  let h = '<div class="td">';
+  const meta = [_('요구 레벨') + ' ' + (t.lvl || 1)]; if (t.xp) meta.push(_('경험치') + ' ' + t.xp.toLocaleString());
+  h += `<div class="mut">${meta.join(' · ')}</div>`;
+  const reqs = t.req.filter(r => taskById[r.id] && myTask(taskById[r.id]));
+  if (reqs.length) h += '<div>' + _('선행') + ': ' + reqs.map(r => `<span class="req ${reqOk(r) ? 'ok' : 'no'}" data-go="${r.id}">${esc(taskById[r.id].name)}${r.st.includes('complete') ? '' : r.st.includes('active') ? _(' (수락)') : _(' (실패)')}</span>`).join(', ') + '</div>';
+  if (t.gv) h += `<div class="${gvOk(t) || (P.act || {})[t.id] ? 'mut' : 'noc'}">${_f('해금 조건: 게임 내 숨은 진행 단계 {0}. 같은 묶음의 퀘스트를 수락하거나 완료하면 자동으로 열립니다.', t.gv.n)}</div>`;
+  if (t.treq.length) h += '<div>' + _('상인 조건') + ': ' + t.treq.map(r => `<span class="req ${treqOk(r) ? 'ok' : 'no'}" data-tab2="traders">${esc(treqText(r))}</span>`).join(', ') + '</div>';
+  h += '<div style="margin-top:5px">';
+  for (const o of t.obj) {
+    const d = objDone(t, o), v = dn ? o.count : Math.min(P.obj[o.id] || 0, o.count);
+    const ctl = useCounter(o)
+      ? `<span class="cnt"><button data-dec="${o.id}" ${dn ? 'disabled' : ''}>−</button><span>${v}/${o.count}</span><button data-inc="${o.id}" ${dn ? 'disabled' : ''}>+</button></span>`
+      : `<input type="checkbox" data-ob="${o.id}" ${d ? 'checked' : ''} ${dn ? 'disabled' : ''}>`;
+    const loc = (o.zones.length || o.locs.length) ? ` <span class="tag" title="${_('맵에 위치 표시됨')}">${_('위치')}</span>` : '';
+    h += `<label class="o${d ? ' d' : ''}">${ctl}<span class="tx">${esc(o.text)}${o.opt ? ` <span class="tag">${_('선택')}</span>` : ''}${loc}</span></label>`;
+  }
+  h += '</div>';
+  if (t.keys.length) h += `<div class="mut" style="margin-top:4px">${_('필요 열쇠')}: ${t.keys.map(esc).join(', ')}</div>`;
+  h += `<div class="acts"><button data-show="${t.id}">${_('맵에서 보기')}</button>${dn ? '' : `<button data-acc="${t.id}">${_((P.act || {})[t.id] ? '수락 해제' : '수락함 표시')}</button>`}${t.wiki ? `<a href="${esc(t.wiki)}" target="_blank" rel="noopener">${_('위키')}</a>` : ''}</div></div>`;
+  return h;
+}
+function focusTask(id) {
+  const t = taskById[id]; if (!t) return;
+  sel = id; state.tab = 'quests'; $('#app').classList.remove('noside');
+  computeStatus();
+  const qq = q.trim().toLowerCase();
+  if ((state.fStatus !== 'all' && ST[id] !== state.fStatus)) state.fStatus = ST[id];
+  if (state.fTrader && state.fTrader !== t.trader) { state.fTrader = ''; $('#ftr').value = ''; }
+  if (qq && !t.search.includes(qq)) { q = ''; $('#q').value = ''; }
+  if (state.fKappa && !t.kappa) state.fKappa = false;
+  if (state.fMapOnly && ![...t.mapSet].some(m => curIds().has(m))) state.fMapOnly = false;
+  renderAll(); buildMarkers();
+  const el = $(`#qlist .t[data-id="${id}"]`); if (el) el.scrollIntoView({ block: 'center' });
+}
+
+/* ---------- 사이드바: 필요 아이템 ---------- */
+function renderItems() {
+  document.querySelectorAll('[data-isc]').forEach(b => b.classList.toggle('on', b.dataset.isc === state.iScope));
+  const P = prog(), rows = new Map(), keys = new Map();
+  for (const t of B.tasks) {
+    if (!myTask(t) || ST[t.id] === 'done' || (state.iScope === 'avail' && ST[t.id] !== 'avail')) continue;
+    for (const o of t.obj) {
+      if (!o.items || (o.type !== 'giveItem' && o.type !== 'plantItem') || objDone(t, o)) continue;
+      const left = o.count - (useCounter(o) ? (P.obj[o.id] || 0) : 0);
+      const k = o.items.id + '|' + o.items.n + '|' + (o.fir ? 1 : 0) + '|' + o.type;
+      const r = rows.get(k) || { name: o.items.name + (o.items.n > 1 ? _f(' 외 {0}종 중 택', o.items.n - 1) : ''), n: 0, fir: o.fir, plant: o.type === 'plantItem', qs: [], en: o.items.en || '' };
+      r.n += left; r.qs.push(t.name); rows.set(k, r);
+    }
+    for (const k of t.keys) { const a = keys.get(k) || []; a.push(t.name); keys.set(k, a); }
+  }
+  const f = iq.trim().toLowerCase();
+  const arr = [...rows.values()].filter(r => !f || (r.name + ' ' + r.en).toLowerCase().includes(f)).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  let h = `<div class="sec"><span>${_f('제출·설치 아이템 {0}종', arr.length)}</span></div>`;
+  for (const r of arr) h += `<div class="it"><b>×${r.n.toLocaleString()}</b><div>${esc(r.name)}${r.fir ? `<span class="tag k" title="${_('레이드에서 발견 필요')}">FIR</span>` : ''}${r.plant ? `<span class="tag">${_('설치')}</span>` : ''}<small>${esc([...new Set(r.qs)].join(', '))}</small></div></div>`;
+  const ka = [...keys].filter(([k]) => !f || k.toLowerCase().includes(f)).sort((a, b) => a[0].localeCompare(b[0], 'ko'));
+  if (ka.length) {
+    h += `<div class="sec"><span>${_f('필요 열쇠 {0}종', ka.length)}</span></div>`;
+    for (const [k, qs] of ka) h += `<div class="it"><b>🔑</b><div>${esc(k)}<small>${esc(qs.join(', '))}</small></div></div>`;
+  }
+  const hn = [...hideoutNeeds(state.iScope === 'all').values()].filter(r => !f || (r.name + ' ' + r.en).toLowerCase().includes(f)).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  if (hn.length) {
+    h += `<div class="sec"><span>${_f('은신처 재료 {0}종', hn.length)}</span></div>`;
+    for (const r of hn) h += `<div class="it"><b>×${r.n.toLocaleString()}</b><div>${esc(r.name)}${r.fir ? `<span class="tag k" title="${_('레이드에서 발견 필요')}">FIR</span>` : ''}<small>${esc(r.qs.join(', '))}</small></div></div>`;
+  }
+  $('#ilist').innerHTML = h;
+}
+
+/* ---------- 사이드바: 상인 ---------- */
+function renderTraders() {
+  const lock = {};
+  for (const t of B.tasks) if (myTask(t) && ST[t.id] === 'locked') for (const r of t.treq) if (!treqOk(r)) lock[r.t] = (lock[r.t] || 0) + 1;
+  let h = `<div class="it mut">${_('상인 레벨(LL)과 호감도를 입력하면 퀘스트 잠금 판정에 반영됩니다. 입력하지 않은 상인은 LL1 · 호감도 0으로 봅니다.')}</div>`;
+  for (const tr of B.traders) {
+    if (!needLL.has(tr.id) && !needRep.has(tr.id)) continue;
+    h += `<div class="trd"><div class="grow"><b>${esc(tr.name)}</b>${lock[tr.id] ? `<small class="mut">${_f('이 조건으로 잠긴 퀘스트 {0}개', lock[tr.id])}</small>` : ''}</div>`;
+    if (needLL.has(tr.id)) {
+      h += '<span class="chips">LL ';
+      for (let i = 1; i <= tr.max; i++) h += `<button data-ll="${i}" data-tr="${tr.id}" class="${tLvl(tr.id) === i ? 'on' : ''}">${i}</button> `;
+      h += '</span>';
+    }
+    if (needRep.has(tr.id)) h += `<label>${_('호감도')} <input type="number" step="0.01" data-rep="${tr.id}" value="${tRep(tr.id)}" style="width:72px"></label>`;
+    h += '</div>';
+  }
+  const el = $('#tlist'), top = el.scrollTop; el.innerHTML = h; el.scrollTop = top;
+}
+
+/* ---------- 사이드바: 은신처(하이드아웃) ---------- */
+const hLvl = id => (prog().hide || {})[id] || 0;
+function hideoutNeeds(all) {   // 다음 레벨(all이면 남은 모든 레벨)에 필요한 재료 합산
+  const rows = new Map();
+  for (const s of B.hideout || []) for (const l of s.levels) {
+    if (l.lv <= hLvl(s.id) || (!all && l.lv !== hLvl(s.id) + 1)) continue;
+    for (const it of l.items) { const k = it.id + (it.fir ? '|F' : ''), r = rows.get(k) || { name: it.name, en: it.en || '', n: 0, fir: it.fir, qs: [] }; r.n += it.n; r.qs.push(s.name + ' ' + l.lv); rows.set(k, r); }
+  }
+  return rows;
+}
+function renderHideout() {
+  const sname = {}; (B.hideout || []).forEach(s => sname[s.id] = s.name);
+  let h = `<div class="it mut">${_('현재 지어진 레벨을 선택하면 다음 단계 재료가 표시되고, 아이템 탭에도 합산됩니다.')}</div>`;
+  for (const s of B.hideout || []) {
+    const cl = hLvl(s.id), max = s.levels.length ? s.levels[s.levels.length - 1].lv : 0, nx = s.levels.find(l => l.lv === cl + 1);
+    h += `<div class="trd"><div class="grow"><b>${esc(s.name)}</b></div><span class="chips">`;
+    for (let i = 0; i <= max; i++) h += `<button data-hl="${i}" data-hs="${s.id}" class="${cl === i ? 'on' : ''}">${i}</button> `;
+    h += '</span>';
+    if (nx) {
+      const reqs = nx.st.map(r => `<span class="${hLvl(r.s) >= r.lv ? 'okc' : 'noc'}">${esc(sname[r.s] || '?')} ${r.lv}</span>`)
+        .concat(nx.tr.map(r => `<span class="${tLvl(r.t) >= r.lv ? 'okc' : 'noc'}">${esc(traderById[r.t] ? traderById[r.t].name : '?')} LL${r.lv}</span>`));
+      h += `<div class="hreq">${reqs.length ? reqs.join(', ') + '<br>' : ''}${nx.items.map(it => `${esc(it.name)} ×${it.n.toLocaleString()}${it.fir ? ' <span class="tag k">FIR</span>' : ''}`).join(' · ')}</div>`;
+    }
+    h += '</div>';
+  }
+  const el = $('#hlist'), top = el.scrollTop; el.innerHTML = h; el.scrollTop = top;
+}
+
+/* ---------- 사이드바: 레이어 ---------- */
+function renderLayers() {
+  const d = cur ? cur.data : null, c = {};
+  if (d) {
+    c.exPmc = d.ex.filter(e => e.f === 'pmc').length; c.exScav = d.ex.filter(e => e.f === 'scav').length; c.exShared = d.ex.filter(e => e.f !== 'pmc' && e.f !== 'scav').length;
+    c.transit = d.tr.length; c.loose = d.ll.length; c.lock = d.lock.length; c.boss = d.boss.filter(b => !isAiPmc(b.n)).length; c.aipmc = d.boss.length - c.boss; c.spawn = d.sp.length; c.hazard = d.hz.length;
+    c.switch = d.sw.length; c.stat = d.st.length; c.label = cur.cfg.labels.length; c.quest = markers.filter(m => m.k === 'quest').length;
+  }
+  const row = (key, name, col, on, n, attr) => `<label class="ly"><input type="checkbox" ${attr}="${key}" ${on ? 'checked' : ''}><i style="background:${col}"></i><span>${esc(name)}</span><em>${n ?? ''}</em></label>`;
+  const grp = g => LAYERS.filter(l => l[4] === g).map(l => row(l[0], _(l[1]), l[2], state.layers[l[0]], c[l[0]], 'data-ly')).join('');
+  let h = '<div class="sec"><span>' + _('퀘스트') + '</span></div>' + grp('q')
+    + `<label class="ly"><input type="checkbox" data-tog="showLocked" ${state.showLocked ? 'checked' : ''}><i style="background:#8a7a3a"></i><span>${_('잠긴 퀘스트 위치도 표시')}</span></label>`
+    + '<div class="sec"><span>' + _('탈출구') + '</span></div>' + grp('e');
+  const cc = {}; if (d) d.lc.forEach(x => cc[x.c] = (cc[x.c] || 0) + 1);
+  const cn = Object.keys(B.contName).filter(n => cc[n]).sort((a, b) => B.contName[a].localeCompare(B.contName[b], 'ko'));
+  h += `<div class="sec"><span>${_('루팅 컨테이너')}</span><span><button data-call="1">${_('모두 켜기')}</button> <button data-call="0">${_('모두 끄기')}</button></span></div>`;
+  h += cn.map(n => row(n, B.contName[n], contColor(n), state.cont[n], cc[n], 'data-ct')).join('') || `<div class="it mut">${_('이 맵에는 컨테이너 정보가 없습니다.')}</div>`;
+  h += '<div class="sec"><span>' + _('바닥 루팅') + '</span></div>' + grp('l')
+    + `<div class="lqw">${lqItem ? `<div class="lqc"><span>${esc(lqItem.name)}</span><button data-lqx="1" title="${_('검색 해제')}">×</button></div>` : ''}<input id="lq" type="text" autocomplete="off" placeholder="${_('아이템 이름으로 스폰 지점 찾기')}" value="${esc(lq)}"><div id="lqDrop"></div></div>`
+    + '<div class="sec"><span>' + _('기타') + '</span></div>' + grp('o');
+  const el = $('#llist'), top = el.scrollTop; el.innerHTML = h; el.scrollTop = top;
+}
+/* 바닥 루팅 검색: 입력에 맞는 아이템을 드롭다운으로 보여 주고, 선택해서 확정한다 (한글·영문명 모두 검색) */
+let lqItem = null, lqList = [], lqHi = 0;
+function looseIndex() {
+  if (!cur) return [];
+  if (!cur.lidx) {
+    const c = new Map();
+    for (const l of cur.data.ll) for (const id of new Set(l.i)) c.set(id, (c.get(id) || 0) + 1);
+    cur.lidx = [...c].map(([id, n]) => { const name = B.names[id] || id, en = (B.namesEn || {})[id] || ''; return { id, n, name, en, s: (name + ' ' + en).toLowerCase() }; });
+  }
+  return cur.lidx;
+}
+function updateLqDrop() {
+  const d = $('#lqDrop'); if (!d) return;
+  const f = lq.trim().toLowerCase();
+  lqList = f ? looseIndex().filter(x => x.s.includes(f)).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ko')).slice(0, 40) : [];
+  lqHi = clamp(lqHi, 0, Math.max(0, lqList.length - 1));
+  d.style.display = f ? 'block' : 'none';
+  d.innerHTML = lqList.length
+    ? lqList.map((x, i) => `<div data-lqi="${i}" class="${i === lqHi ? 'hi' : ''}"><span>${esc(x.name)}${x.en ? ` <small>${esc(x.en)}</small>` : ''}</span><small>${x.n}</small></div>`).join('')
+    : `<div><small>${_('이 맵에 해당 아이템의 스폰 지점이 없습니다')}</small></div>`;
+}
+function pickLq(i) {
+  const x = lqList[i]; if (!x) return;
+  lqItem = { id: x.id, name: x.name }; lq = ''; lqList = [];
+  state.layers.loose = true; save(); buildMarkers();
+}
+const contColor = n => { const k = Object.keys(B.contName).sort(); return PALETTE[k.indexOf(n) % PALETTE.length]; };
+
+/* ---------- 맵 ---------- */
+const view = { x: 0, y: 0, s: 1 };
+let cur = null, markers = [], polys = [], hover = null, drawReq = 0, mapSeq = 0;
+const viewEl = $('#view'), world = $('#world'), tilesEl = $('#tiles'), svgHost = $('#svgHost'), cv = $('#cv'), ctx = cv.getContext('2d'), tip = $('#tip');
+const svgRoot = svgHost.attachShadow({ mode: 'open' });
+
+function mkProj(c) {
+  const [sx, mx, sy, my] = c.transform || [1, 0, 1, 0];
+  const a = c.rot * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+  return (x, z) => { const rx = x * cs - z * sn, ry = x * sn + z * cs; return [sx * rx + mx, -sy * ry + my]; };
+}
+const bbox = (proj, b) => { const a = proj(b[0][0], b[0][1]), c = proj(b[1][0], b[1][1]); return [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[0], c[0]), Math.max(a[1], c[1])]; };
+const floorName = n => { if (state.lang === 'en') return n; const m = /^(\d+)(st|nd|rd|th)\s+(floor|level)$/i.exec(n); if (m) return m[1] + '층'; return ({ underground: '지하', basement: '지하', bunkers: '벙커', tunnels: '터널', 'second level': '2층', technical: '기술층' })[n.toLowerCase()] || n; };
+
+function renderMapBar() {
+  let h = B.cfg.map(c => `<button data-map="${c.nn}" class="${c.nn === state.map ? 'on' : ''}">${esc(B.maps[c.nn].name)}</button>`).join('');
+  if (cur && cur.cfg.layers.length) {
+    h += '<span class="sep"></span>' + `<button data-fl="-1" class="${cur.floor === -1 ? 'on' : ''}">${_('기본')}</button>`
+      + cur.cfg.layers.map((l, i) => `<button data-fl="${i}" class="${cur.floor === i ? 'on' : ''}">${esc(floorName(l.name))}</button>`).join('');
+  }
+  h += `<span style="flex:1"></span><button id="btrack" class="${track ? 'on' : ''}" title="${_('게임 스크린샷으로 내 위치 표시 (Shift+클릭: 폴더 다시 선택)')}">📍 ${_('위치 추적')}</button><button id="bteam" class="${state.team && state.team.on ? 'on' : ''}" title="${_('팀 위치 공유 (디스코드)')}">👥 ${_('팀')}</button><button id="bfit" title="${_('맵 전체 보기 (F)')}">${_('전체 보기')}</button><button id="bside" title="${_('사이드바 접기/펴기 (Q)')}">☰</button>`;
+  $('#mapbar').innerHTML = h;
+}
+
+async function loadMap(nn, after) {
+  const cfg = B.cfg.find(c => c.nn === nn); if (!cfg) { setMsg('표시할 수 있는 맵이 없습니다.'); return; }
+  const seq = ++mapSeq;
+  state.map = nn; save(); player = null;
+  const proj = mkProj(cfg);
+  cur = { cfg, data: B.maps[nn], proj, box: bbox(proj, cfg.bounds), img: bbox(proj, cfg.svgBounds || cfg.bounds), floor: -1, svg: null,
+    ids: new Set([B.maps[nn].id, ...cfg.alt.map(a => B.maps[a].id)]) };
+  svgRoot.innerHTML = ''; tilesEl.innerHTML = ''; tileMap.clear();
+  renderMapBar(); fit(); buildMarkers(); if (state.tab !== 'quests' || state.fMapOnly) renderAll();
+  if (after) after();
+  if (cfg.svg) {
+    setMsg('지도를 불러오는 중…');
+    try {
+      let txt = await idb.get('svg:' + cfg.svg);
+      if (!txt) { const r = await fetch(cfg.svg); if (!r.ok) throw new Error('HTTP ' + r.status); txt = await r.text(); idb.set('svg:' + cfg.svg, txt); }
+      if (seq !== mapSeq) return;
+      const doc = new DOMParser().parseFromString(txt, 'image/svg+xml'), svg = doc.documentElement;
+      if (svg.nodeName.toLowerCase() !== 'svg') throw new Error('잘못된 SVG');
+      svg.querySelectorAll('script,foreignObject,iframe,object,embed').forEach(e => e.remove());
+      svg.querySelectorAll('*').forEach(e => { for (const a of [...e.attributes]) if (/^on/i.test(a.name)) e.removeAttribute(a.name); });
+      svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); svg.style.display = 'block';
+      svgRoot.appendChild(document.importNode(svg, true));
+      cur.svg = svgRoot.firstElementChild;
+      applyFloor(); setMsg('');
+    } catch (e) {
+      console.error(e); if (seq !== mapSeq) return;
+      if (cfg.tile) { cur.cfg = Object.assign({}, cfg, { svg: null }); setMsg(''); applyView(); }
+      else setMsg('지도 이미지를 불러오지 못했습니다. 마커만 표시합니다.');
+    }
+  } else setMsg('');
+  applyView();
+}
+function applyFloor() {
+  if (!cur) return;
+  if (cur.svg) cur.cfg.layers.forEach((l, i) => { if (!l.svgLayer) return; const g = cur.svg.querySelector('#' + CSS.escape(l.svgLayer)); if (g) g.style.display = i === cur.floor ? '' : 'none'; });
+  tilesEl.innerHTML = ''; tileMap.clear(); applyView();
+}
+function floorOf(p) {
+  const L = cur.cfg.layers;
+  for (let i = 0; i < L.length; i++) for (const e of L[i].ext) {
+    if (!e.height || p[1] < e.height[0] || p[1] > e.height[1]) continue;
+    if (!e.bounds) return i;
+    for (const b of e.bounds) {
+      const x0 = Math.min(b[0][0], b[1][0]), x1 = Math.max(b[0][0], b[1][0]), z0 = Math.min(b[0][1], b[1][1]), z1 = Math.max(b[0][1], b[1][1]);
+      if (p[0] >= x0 && p[0] <= x1 && p[2] >= z0 && p[2] <= z1) return i;
+    }
+  }
+  return -1;
+}
+function fit(box, maxMul) {
+  if (!cur) return;
+  const W = viewEl.clientWidth, H = viewEl.clientHeight, b = box || cur.box, pad = box ? 120 : 24;
+  if (W < 120 || H < 120) { cur.needFit = true; return; }   // 창이 가려져 크기가 0일 때는 보일 때 다시 맞춘다
+  cur.needFit = false;
+  const bw = Math.max(b[2] - b[0], 1e-6), bh = Math.max(b[3] - b[1], 1e-6);
+  cur.fitS = cur.fitS || Math.min((W - 48) / (cur.box[2] - cur.box[0]), (H - 48) / (cur.box[3] - cur.box[1]));
+  if (!box) cur.fitS = Math.min((W - 48) / bw, (H - 48) / bh);
+  view.s = clamp(Math.min((W - pad * 2) / bw, (H - pad * 2) / bh), cur.fitS * 0.5, cur.fitS * (maxMul || 40));
+  view.x = W / 2 - (b[0] + b[2]) / 2 * view.s; view.y = H / 2 - (b[1] + b[3]) / 2 * view.s;
+  applyView();
+}
+
+/* 타일 (SVG가 없는 맵) */
+const tileMap = new Map();
+function updateTiles() {
+  const c = cur.cfg; if (c.svg || !c.tile) return;
+  const W = viewEl.clientWidth, H = viewEl.clientHeight, s = view.s;
+  const z = clamp(Math.ceil(Math.log2(s * Math.min(devicePixelRatio || 1, 2) * 0.8)), c.minZoom, c.maxZoom), w = c.tileSize / 2 ** z, n = 2 ** z;
+  const b = cur.img, need = new Set();
+  const x0 = Math.max(0, Math.floor(Math.max(b[0], -view.x / s) / w)), x1 = Math.min(n - 1, Math.floor(Math.min(b[2] - 1e-6, (W - view.x) / s) / w));
+  const y0 = Math.max(0, Math.floor(Math.max(b[1], -view.y / s) / w)), y1 = Math.min(n - 1, Math.floor(Math.min(b[3] - 1e-6, (H - view.y) / s) / w));
+  const paths = [[c.tile, 0]]; if (cur.floor >= 0 && c.layers[cur.floor].tile) paths.push([c.layers[cur.floor].tile, 1]);
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 150) for (const [path, li] of paths) for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+    const k = `${li}/${z}/${x}/${y}`; need.add(k);
+    let im = tileMap.get(k);
+    if (!im) {
+      im = new Image(); im.draggable = false; im.decoding = 'async'; im.onerror = () => { im.style.visibility = 'hidden'; };
+      im.src = path.replace('{z}', z).replace('{x}', x).replace('{y}', y); im.style.zIndex = li;
+      if (li === 0 && paths.length > 1) im.style.opacity = .45;
+      tilesEl.appendChild(im); tileMap.set(k, im);
+    }
+    im.style.left = x * w * s + 'px'; im.style.top = y * w * s + 'px'; im.style.width = im.style.height = (w * s + 0.5) + 'px';
+  }
+  for (const [k, im] of tileMap) if (!need.has(k)) { im.remove(); tileMap.delete(k); }
+}
+function applyView() {
+  if (!cur) return;
+  world.style.transform = `translate(${view.x}px,${view.y}px)`;
+  const b = cur.img, s = view.s;
+  svgHost.style.left = b[0] * s + 'px'; svgHost.style.top = b[1] * s + 'px'; svgHost.style.width = (b[2] - b[0]) * s + 'px'; svgHost.style.height = (b[3] - b[1]) * s + 'px';
+  updateTiles(); requestDraw();
+}
+
+/* ---------- 마커 ---------- */
+function buildMarkers() {
+  markers = []; polys = [];
+  if (!cur || !B) { requestDraw(); return; }
+  const d = cur.data, L = state.layers, pr = cur.proj;
+  const add = (p, k, color, r, title, sub, extra) => { const w = pr(p[0], p[2]); markers.push(Object.assign({ wx: w[0], wy: w[1], fl: floorOf(p), k, color, r, title: _(title), sub: sub && _(sub) }, extra)); };
+  const poly = (o, fill, stroke) => { if (o) polys.push({ pts: o.map(([x, z]) => pr(x, z)), fill, stroke }); };
+
+  if (L.hazard) for (const h of d.hz) { poly(h.o, 'rgba(220,38,38,.16)', 'rgba(220,38,38,.6)'); if (!h.o) add(h.p, 'hazard', LCOL.hazard, 4, h.n, '위험 지역'); }
+  if (L.spawn) for (const p of d.sp) add(p, 'spawn', LCOL.spawn, 3, 'PMC 스폰');
+  if (L.loose) {
+    const f = lqItem;   // 드롭다운에서 확정한 아이템
+    for (const l of d.ll) {
+      let names = l.i.map(id => B.names[id] || id);
+      if (f) { if (!l.i.includes(f.id)) continue; names = [f.name, ...names.filter(n => n !== f.name)]; }
+      add(l.p, 'loose', f ? '#fde047' : LCOL.loose, f ? 5 : 3, f ? names[0] : '바닥 루팅', names.slice(0, 10).join('\n') + (names.length > 10 ? _f('\n… 외 {0}종', names.length - 10) : ''));
+    }
+  }
+  for (const c of d.lc) if (state.cont[c.c]) add(c.p, 'cont', contColor(c.c), 4, B.contName[c.c] || c.c, '컨테이너');
+  if (L.stat) for (const p of d.st) add(p, 'stat', LCOL.stat, 4, '거치 무기');
+  if (L.switch) for (const p of d.sw) add(p, 'switch', LCOL.switch, 4, '스위치');
+  if (L.lock) {   // 열쇠 사용 지점. 이 맵의 진행 가능 퀘스트에 필요한 열쇠는 노란색으로 강조
+    const need = new Set();
+    for (const t of mapQuests()) for (const k of t.keysByMap || []) if (cur.ids.has(k.m)) need.add(k.n);
+    for (const l of d.lock) {
+      const qk = need.has(l.n);
+      add(l.p, 'lock', qk ? '#facc15' : LCOL.lock, qk ? 5.5 : 4.5, l.n, _(l.t === 'trunk' ? '차량 트렁크' : '잠긴 문') + (qk ? ' · ' + _('퀘스트에 필요한 열쇠') : ''), { shape: 'sq', label: l.n.replace(/\s*\([^)]*\)\s*$/, '') });
+    }
+  }
+  for (const b of d.boss) {
+    const ai = isAiPmc(b.n);
+    if (ai ? L.aipmc : L.boss) add(b.p, ai ? 'aipmc' : 'boss', ai ? LCOL.aipmc : LCOL.boss, ai ? 5 : 6, b.n, _(ai ? 'AI PMC 스폰' : '보스 스폰') + ' · ' + b.c + '%');
+  }
+  if (L.transit) for (const t of d.tr) add(t.p, 'transit', LCOL.transit, 6, t.n, '맵 이동', { label: t.n, shape: 'tri' });
+  for (const e of d.ex) {
+    const k = e.f === 'pmc' ? 'exPmc' : e.f === 'scav' ? 'exScav' : 'exShared';
+    if (!L[k]) continue;
+    // 탈출 조건(지불 금액·필요 아이템)이 있으면 이름 옆과 툴팁에 함께 표시
+    const rq = e.req ? `${e.req.n.replace(/\s*\([^)]*\)\s*$/, '')} ×${e.req.c.toLocaleString()}` : '';
+    add(e.p, k, LCOL[k], 6, e.n, _({ exPmc: 'PMC 탈출구', exScav: 'Scav 탈출구', exShared: '공용 탈출구' }[k]) + (rq ? '\n' + _('조건') + ': ' + rq : ''), { label: e.n + (rq ? ` [${rq}]` : ''), shape: 'tri' });
+  }
+  // 퀘스트 목표
+  const seen = new Set(), trk = prog().track || {}, anyTrk = mapQuests().some(t => trk[t.id]);
+  for (const t of B.tasks) {
+    const isSel = t.id === sel;
+    if (!myTask(t)) continue;
+    if (!isSel && !trk[t.id]) continue;   // 지도에는 추적 중인 퀘스트(와 사이드바에서 선택한 퀘스트)의 목표만 표시
+    if (!isSel && (!L.quest || ST[t.id] === 'done' || (ST[t.id] === 'locked' && !state.showLocked))) continue;
+    for (const o of t.obj) {
+      if (!isSel && objDone(t, o)) continue;
+      const put = (m, p, outline) => {
+        if (!cur.ids.has(m)) return;
+        const k = o.id + '|' + Math.round(p[0]) + '|' + Math.round(p[2]); if (seen.has(k)) return; seen.add(k);
+        if (outline) poly(outline, isSel ? 'rgba(250,204,21,.28)' : 'rgba(250,204,21,.13)', 'rgba(250,204,21,.7)');
+        add(p, 'quest', (ST[t.id] === 'locked' && !isSel) ? '#8a7a3a' : LCOL.quest, 6.5, t.name, o.text + (o.qi ? `\n(${o.qi})` : ''), { shape: 'dia', task: t.id, sel: isSel });
+      };
+      for (const z of o.zones) put(z.m, z.p, z.o);
+      for (const l of o.locs) put(l.m, l.p, null);
+    }
+  }
+  markers.sort((a, b) => (a.sel ? 1 : 0) - (b.sel ? 1 : 0));
+  hover = null; tip.style.display = 'none';
+  requestDraw();
+  if (state.tab === 'layers') renderLayers();
+  renderOverlays();
+}
+const requestDraw = () => { if (!drawReq) drawReq = requestAnimationFrame(draw); };
+function draw() {
+  drawReq = 0;
+  const dpr = devicePixelRatio || 1, W = viewEl.clientWidth, H = viewEl.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  if (!cur) return;
+  const { x, y, s } = view, multi = cur.cfg.layers.length > 0;
+  ctx.lineWidth = 1;
+  for (const pg of polys) {
+    ctx.beginPath(); pg.pts.forEach((p, i) => i ? ctx.lineTo(p[0] * s + x, p[1] * s + y) : ctx.moveTo(p[0] * s + x, p[1] * s + y)); ctx.closePath();
+    ctx.fillStyle = pg.fill; ctx.fill(); ctx.strokeStyle = pg.stroke; ctx.stroke();
+  }
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.textBaseline = 'top';
+  const used = [], lab = [];
+  const place = (t, X, Y) => {
+    const w = ctx.measureText(t).width / 2 + 3, r = [X - w, Y - 1, X + w, Y + 13];
+    for (const u of used) if (r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1]) return false;
+    used.push(r); return true;
+  };
+  const text = (t, X, Y, col) => { ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.lineWidth = 3; ctx.strokeText(t, X, Y); ctx.fillStyle = col; ctx.fillText(t, X, Y); };
+  for (const m of markers) {
+    const X = m.wx * s + x, Y = m.wy * s + y;
+    if (X < -100 || Y < -30 || X > W + 100 || Y > H + 30) continue;
+    const r = m.r + (m === hover ? 2 : 0), al = (!multi || m.fl === cur.floor || m.sel) ? 1 : .32;
+    ctx.globalAlpha = al;
+    if (m.sel) { ctx.beginPath(); ctx.arc(X, Y, r + 6, 0, 6.2832); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.beginPath();
+    if (m.shape === 'dia') { ctx.moveTo(X, Y - r - 1); ctx.lineTo(X + r + 1, Y); ctx.lineTo(X, Y + r + 1); ctx.lineTo(X - r - 1, Y); ctx.closePath(); }
+    else if (m.shape === 'sq') ctx.rect(X - r, Y - r, r * 2, r * 2);
+    else if (m.shape === 'tri') { ctx.moveTo(X, Y - r - 1); ctx.lineTo(X + r + 1, Y + r); ctx.lineTo(X - r - 1, Y + r); ctx.closePath(); }
+    else ctx.arc(X, Y, r, 0, 6.2832);
+    ctx.fillStyle = m.color; ctx.fill(); ctx.lineWidth = 1.25; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.stroke();
+    if (m.label) lab.push([m.label, X, Y + r + 3, m.color, al]);
+  }
+  ctx.font = '600 11px "Segoe UI","Malgun Gothic",sans-serif';
+  for (const l of lab) if (place(l[0], l[1], l[2])) { ctx.globalAlpha = l[4]; text(l[0], l[1], l[2], l[3]); }
+  ctx.globalAlpha = 1;
+  if (state.layers.label) {
+    ctx.font = '600 12px "Segoe UI","Malgun Gothic",sans-serif';
+    for (const l of cur.cfg.labels) {
+      const w = cur.proj(l.p[0], l.p[1]), X = w[0] * s + x, Y = w[1] * s + y - 6;
+      if (X < -80 || Y < -20 || X > W + 80 || Y > H + 20) continue;
+      if (place(l.t, X, Y)) text(l.t, X, Y, 'rgba(255,255,255,.85)');
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (player) {
+    const p = player.p, a = cur.proj(p[0], p[2]), b = cur.proj(p[0] + player.f[0], p[2] + player.f[1]);
+    const X = a[0] * s + x, Y = a[1] * s + y, hasDir = Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9;
+    ctx.save(); ctx.translate(X, Y);
+    if (hasDir) {
+      ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 60, -0.5, 0.5); ctx.closePath(); ctx.fillStyle = 'rgba(56,189,248,.22)'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-8, 8); ctx.lineTo(-4, 0); ctx.lineTo(-8, -8); ctx.closePath();
+    } else { ctx.beginPath(); ctx.arc(0, 0, 7, 0, 6.2832); }
+    ctx.fillStyle = '#38bdf8'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.restore();
+  }
+  // 팀원 위치 (디스코드 공유): 같은 맵, 30분 이내 기록만
+  const tc = state.team;
+  if (tc && tc.on) {
+    const now = Date.now() / 1000;
+    ctx.font = '600 11px "Segoe UI","Malgun Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const name of Object.keys(team.mates)) {
+      const e = team.mates[name];
+      if (name === tc.name || !e || e.m !== state.map || !isFinite(e.x) || !isFinite(e.z) || now - e.t > 1800) continue;
+      const a = cur.proj(e.x, e.z), b = cur.proj(e.x + (+e.fx || 0), e.z + (+e.fz || 0)), X = a[0] * s + x, Y = a[1] * s + y, col = mateColor(name);
+      ctx.globalAlpha = now - e.t > 300 ? .5 : 1;
+      ctx.save(); ctx.translate(X, Y); ctx.beginPath();
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-9) { ctx.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); ctx.moveTo(12, 0); ctx.lineTo(-7, 7); ctx.lineTo(-3, 0); ctx.lineTo(-7, -7); ctx.closePath(); }
+      else ctx.arc(0, 0, 6, 0, 6.2832);
+      ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#111'; ctx.stroke(); ctx.restore();
+      text(name + ' · ' + agoText(e.t * 1000), X, Y + 11, col);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+function hit(px, py) {
+  const { x, y, s } = view;
+  for (let i = markers.length - 1; i >= 0; i--) { const m = markers[i], dx = m.wx * s + x - px, dy = m.wy * s + y - py, r = m.r + 4; if (dx * dx + dy * dy <= r * r) return m; }
+  return null;
+}
+function showTip(m, px, py) {
+  if (!m) { tip.style.display = 'none'; return; }
+  tip.innerHTML = `<b>${esc(m.title)}</b>` + (m.sub ? `<div>${esc(m.sub).replace(/\n/g, '<br>')}</div>` : '') + (m.task ? `<div style="color:#8b93a1">${_('클릭하면 퀘스트 열기')}</div>` : '');
+  tip.style.display = 'block';
+  const W = viewEl.clientWidth, H = viewEl.clientHeight, tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = clamp(px + 14, 4, W - tw - 4) + 'px'; tip.style.top = (py + 16 + th > H ? py - th - 10 : py + 16) + 'px';
+}
+function showTaskOnMap(id) {
+  const t = taskById[id]; if (!t) return;
+  sel = id;
+  const groups = []; for (const o of t.obj) for (const z of [...o.zones, ...o.locs]) { const g = mapGroupOfId[z.m]; if (g && !groups.includes(g)) groups.push(g); }
+  let target = groups.includes(state.map) ? state.map : groups[0];
+  if (!target) { const g = [...t.mapSet].map(m => mapGroupOfId[m]).find(Boolean); toast('이 퀘스트는 지도에 표시할 위치 정보가 없습니다'); if (g && g !== state.map) loadMap(g); else { buildMarkers(); } renderAll(); return; }
+  const go = () => {
+    buildMarkers();
+    const ms = markers.filter(m => m.task === id); if (!ms.length) return;
+    const fl = ms[0].fl; if (cur.floor !== fl) { cur.floor = fl; applyFloor(); renderMapBar(); }
+    const b = [Math.min(...ms.map(m => m.wx)), Math.min(...ms.map(m => m.wy)), Math.max(...ms.map(m => m.wx)), Math.max(...ms.map(m => m.wy))];
+    fit(b, 6);
+  };
+  if (target !== state.map || !cur) loadMap(target, go); else go();
+  renderAll();
+}
+
+/* ---------- 지도 위 패널: 이 맵의 퀘스트(우하단) · 챙겨갈 아이템(좌상단) ---------- */
+const mapQuests = () => (cur && B) ? B.tasks.filter(t => myTask(t) && ST[t.id] === 'avail' && [...t.mapSet].some(m => cur.ids.has(m))) : [];
+function renderOverlays() {
+  const qp = $('#questP'), np = $('#needP');
+  if (!cur || !B) { qp.innerHTML = np.innerHTML = ''; return; }
+  const P = prog(), trk = P.track || {}, list = mapQuests(), tracked = list.filter(t => trk[t.id]);
+  list.sort((a, b) => (trk[b.id] ? 1 : 0) - (trk[a.id] ? 1 : 0));
+  let h = '';
+  if (list.length) {
+    const open = state.qpOpen !== false;
+    h = `<h3 data-qp="1"><span>${_('이 맵의 진행 가능 퀘스트')} ${list.length}${tracked.length ? ` · ${_('추적')} ${tracked.length}` : ''}</span><span>${open ? '▾' : '▴'}</span></h3>`;
+    if (open) h += '<div class="bd">' + (tracked.length ? '' : `<div class="ni"><small>${_('체크한 퀘스트의 목표만 지도에 표시됩니다')}</small></div>`) + list.map(t => `<div class="qi${trk[t.id] ? ' on' : ''}"><input type="checkbox" data-trk="${t.id}" ${trk[t.id] ? 'checked' : ''} title="${_('체크하면 추적 대상으로 지정 (지도에 추적 퀘스트만 표시)')}"><span data-qgo="${t.id}">${tname(t)}</span></div>`).join('') + '</div>';
+  }
+  const bd = qp.querySelector('.bd'), top = bd ? bd.scrollTop : 0;
+  qp.innerHTML = h;
+  const bd2 = qp.querySelector('.bd'); if (bd2) bd2.scrollTop = top;
+
+  // 레이드에 들고 가야 하는 것: 설치 아이템, 마커(신호기), 열쇠
+  const rows = new Map();
+  const put = (name, n, kind, q) => { const k = kind + '|' + name, r = rows.get(k) || { name, n: 0, kind, qs: new Set() }; r.n = kind === '열쇠' ? 1 : r.n + n; r.qs.add(q); rows.set(k, r); };
+  for (const t of (tracked.length ? tracked : list)) {
+    for (const o of t.obj) {
+      if (objDone(t, o) || (o.maps.length && !o.maps.some(m => cur.ids.has(m)))) continue;
+      if (o.type === 'plantItem' && o.items) put(o.items.name + (o.items.n > 1 ? _f(' 외 {0}종 중 택', o.items.n - 1) : ''), o.count - (useCounter(o) ? (P.obj[o.id] || 0) : 0), '설치', t.name);
+      if (o.marker) put(o.marker, 1, '마커', t.name);
+    }
+    for (const k of t.keysByMap || []) if (cur.ids.has(k.m)) put(k.n, 1, '열쇠', t.name);
+  }
+  const ord = { '마커': 0, '설치': 1, '열쇠': 2 }, arr = [...rows.values()].sort((a, b) => ord[a.kind] - ord[b.kind] || a.name.localeCompare(b.name, 'ko'));
+  np.innerHTML = arr.length ? `<h3><span>${_('챙겨갈 퀘스트 아이템')}${tracked.length ? ` · ${_('추적 퀘스트만')}` : ''}</span></h3><div class="bd">`
+    + arr.map(r => `<div class="ni"><b>×${r.n}</b><div>${esc(r.name)}<span class="tag">${_(r.kind)}</span><small>${esc([...r.qs].join(', '))}</small></div></div>`).join('') + '</div>' : '';
+  // 우상단: 이 맵의 보스 스폰 확률 · 군즈 최근 목격 맵
+  const bi = cur.data.bi || [];
+  const irow = (label, a) => a.length ? `<div><b>${label}</b>` + a.map(b => `${esc(b.n)} <span class="mut">${b.c}%</span>`).join(' · ') + '</div>' : '';
+  let ih = irow(_('보스'), bi.filter(b => !isAiPmc(b.n))) + irow('AI PMC', bi.filter(b => isAiPmc(b.n)));
+  if (B.goons) {
+    const hrs = Math.max(0, Date.now() - B.goons.ts) / 3600e3, here = cur.ids.has(B.goons.map);
+    const ago = hrs < 1 ? _f('{0}분 전', Math.max(1, Math.round(hrs * 60))) : hrs < 48 ? _f('{0}시간 전', Math.round(hrs)) : _f('{0}일 전', Math.round(hrs / 24));
+    ih += `<div><b>${_('군즈')}</b>${_('최근 목격')}: <span style="${here ? 'color:var(--bad);font-weight:600' : ''}">${esc(B.mapNames[B.goons.map] || '?')}</span> <span class="mut">${ago}</span></div>`;
+  }
+  const tc = state.team;
+  if (tc && tc.on) {
+    const ms = Object.keys(team.mates).filter(n => team.mates[n]).sort((a, b) => (b === tc.name) - (a === tc.name));   // 내 기록도 보여 줘서 공유가 되고 있는지 확인할 수 있게 한다
+    if (ms.length) ih += `<div><b>${_('팀')}</b>` + ms.map(n => { const e = team.mates[n]; return `<span style="color:${n === tc.name ? '#38bdf8' : mateColor(n)}">${esc(n)}${n === tc.name ? ' (' + _('나') + ')' : ''}</span> ${esc((B.maps[e.m] || {}).name || '?')} <span class="mut">${agoText(e.t * 1000)}</span>`; }).join(' · ') + '</div>';
+  }
+  $('#infoP').innerHTML = ih;
+}
+for (const id of ['questP', 'needP']) {
+  const el = $('#' + id);
+  for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel']) el.addEventListener(ev, e => e.stopPropagation());
+  el.addEventListener('pointerenter', () => { hover = null; tip.style.display = 'none'; requestDraw(); });
+}
+$('#questP').addEventListener('click', e => {
+  if (e.target.closest('[data-qp]')) { state.qpOpen = state.qpOpen === false; save(); renderOverlays(); return; }
+  const g = e.target.closest('[data-qgo]'); if (g) focusTask(g.dataset.qgo);
+});
+$('#questP').addEventListener('change', e => {
+  const id = e.target.dataset.trk; if (!id) return;
+  const P = prog(); P.track = P.track || {};
+  if (e.target.checked) P.track[id] = 1; else delete P.track[id];
+  changed();
+});
+
+/* ---------- 스크린샷 위치 추적 ----------
+   게임이 스크린샷 파일 이름에 넣어 주는 좌표·시선(쿼터니언)만 읽습니다. 이미지 내용은 열지 않습니다. */
+let player = null, track = null;
+const SHOT_RE = (() => { const n = '(-?[\\d.]+(?:[eE][-+]?\\d+)?)'; return new RegExp(`\\]_?\\s*${n}, ${n}, ${n}_${n}, ${n}, ${n}, ${n}_`); })();
+function parseShot(name) {
+  const m = SHOT_RE.exec(name); if (!m) return null;
+  const [x, y, z, qx, qy, qz, qw] = m.slice(1).map(Number);
+  if ([x, y, z, qx, qy, qz, qw].some(v => !isFinite(v))) return null;
+  return { p: [x, y, z], f: [2 * (qx * qz + qw * qy), 1 - 2 * (qx * qx + qy * qy)] };   // f = 시선 방향의 (x, z) 성분
+}
+function setPlayer(pl, ts) {
+  player = pl; teamSetMe(pl, ts); if (!cur) return;
+  const bd = cur.cfg.bounds, mx = 60;
+  if (pl.p[0] < Math.min(bd[0][0], bd[1][0]) - mx || pl.p[0] > Math.max(bd[0][0], bd[1][0]) + mx || pl.p[2] < Math.min(bd[0][1], bd[1][1]) - mx || pl.p[2] > Math.max(bd[0][1], bd[1][1]) + mx)
+    toast('선택한 맵의 범위를 벗어난 위치입니다. 맵이 맞는지 확인해 주세요.');
+  const fl = floorOf(pl.p);
+  if (cur.cfg.layers.length && fl !== cur.floor) { cur.floor = fl; applyFloor(); renderMapBar(); }
+  const w = cur.proj(pl.p[0], pl.p[2]), W = viewEl.clientWidth, H = viewEl.clientHeight, X = w[0] * view.s + view.x, Y = w[1] * view.s + view.y;
+  if (X < 80 || Y < 80 || X > W - 80 || Y > H - 80) { view.x = W / 2 - w[0] * view.s; view.y = H / 2 - w[1] * view.s; }
+  applyView();
+}
+async function pollShots() {
+  const t = track; if (!t) return;
+  try {
+    const fresh = [];
+    for await (const [name, h] of t.dir.entries()) {
+      if (t.seen.has(name)) continue;
+      t.seen.add(name);
+      if (h.kind === 'file' && parseShot(name)) fresh.push([name, h]);
+    }
+    if (track !== t) return;
+    if (fresh.length) {
+      // 새로 보인 파일 중 가장 최근 것. 처음 켰을 때는 폴더에 이미 있던 스크린샷 중 최신을 바로 불러온다.
+      const stamp = n => n.slice(0, 17), top = fresh.reduce((a, f) => stamp(f[0]) > a ? stamp(f[0]) : a, '');
+      let best = null, bt = -1;
+      for (const [name, h] of fresh.filter(f => stamp(f[0]) === top).slice(-50)) {
+        let m = 0; try { m = (await h.getFile()).lastModified; } catch {}
+        if (m >= bt) { bt = m; best = name; }
+      }
+      if (track !== t) return;
+      // 자동으로 켜진 경우, 30분 넘은 예전 스크린샷은 불러오지 않는다 (지난 레이드 위치가 뜨는 것 방지)
+      if (best && !(t.auto && !t.ready && Date.now() - bt > 30 * 60e3)) { setPlayer(parseShot(best), t.ready ? 0 : bt); if (!t.ready) toast(_f('가장 최근 스크린샷의 위치를 불러왔습니다 ({0})', stamp(best).replace('[', ' ').replace(']', '').replace(/-(\d\d)$/, ':$1'))); }
+    }
+    t.ready = true;
+  } catch (e) {
+    console.error(e);
+    if (track === t) { stopTrack(); toast('폴더를 읽을 수 없어 위치 추적을 중단했습니다'); }
+    return;
+  }
+  if (track === t) t.timer = setTimeout(pollShots, 500);
+}
+function stopTrack() {
+  if (track) clearTimeout(track.timer);
+  track = null; player = null; if (B) renderMapBar(); requestDraw();
+}
+async function toggleTrack(repick, auto) {
+  if (track && !repick) { stopTrack(); state.autoTrack = false; save(); toast('위치 추적을 껐습니다'); return; }
+  if (!window.showDirectoryPicker) { toast('이 브라우저는 폴더 감시를 지원하지 않습니다. Chrome 또는 Edge에서 열어 주세요.'); return; }
+  if (repick || !fs) { pendingTrack = true; showSetup(); return; }   // 폴더가 연결되면 바로 추적 시작
+  stopTrack();
+  track = { dir: fs.shots, seen: new Set(), ready: false, timer: 0, auto: !!auto };
+  if (B) renderMapBar();
+  if (!auto) { state.autoTrack = true; save(); toast('위치 추적 시작 — 게임에서 스크린샷을 찍으면 내 위치가 표시됩니다'); }
+  pollShots();
+}
+
+/* ---------- 게임 폴더 연결: Screenshots 추적 + saves/tarkov-helper.json 자동 저장 ---------- */
+let fs = null, fsT = 0, fsBusy = false, fsDirty = false, pendingTrack = false;
+function queueFsSave() { if (!fs) return; fsDirty = true; clearTimeout(fsT); fsT = setTimeout(flushFs, 300); }
+async function flushFs() {
+  if (!fs || fsBusy || !fsDirty) return;
+  fsBusy = true; fsDirty = false;
+  const f = fs;
+  try {
+    const w = await f.file.createWritable();
+    await w.write(JSON.stringify({ app: 'tarkov-helper', savedAt: state.savedAt || Date.now(), state }, null, 1));
+    await w.close();
+    f.err = false; f.last = Date.now();
+  } catch (e) {
+    console.error(e);
+    if (!f.err) toast('saves 폴더에 저장하지 못했습니다');
+    f.err = true;
+  }
+  fsBusy = false;
+  if (fsDirty) flushFs();
+}
+function adoptState(s, ts) {
+  for (const k of Object.keys(s)) state[k] = s[k];
+  normState(); state.savedAt = ts;
+  localStorage.setItem(LS, JSON.stringify(state));
+  sel = null; applyLang(); boot();
+}
+async function attachRoot(root) {
+  let shots = root;
+  if (root.name.toLowerCase() !== 'screenshots') { try { shots = await root.getDirectoryHandle('Screenshots'); } catch {} }
+  const saves = await root.getDirectoryHandle('saves', { create: true });
+  const file = await saves.getFileHandle('tarkov-helper.json', { create: true });
+  fs = { root, shots, file, err: false, last: 0 };
+  let loaded = false;
+  try {   // 저장 파일이 브라우저에 있는 것보다 최신이면 파일 쪽을 불러온다
+    const txt = await (await file.getFile()).text();
+    if (txt.trim()) { const d = JSON.parse(txt); if (d && d.app === 'tarkov-helper' && d.state && (d.savedAt || 0) > (state.savedAt || 0)) { adoptState(d.state, d.savedAt); loaded = true; } }
+  } catch (e) { console.error(e); }
+  if (!state.savedAt) state.savedAt = Date.now();
+  fsDirty = true; await flushFs(); updateFsUi();
+  if (state.autoTrack !== false && !track) toggleTrack(false, true);   // 위치 추적은 기본으로 켜 둔다 (직접 끄면 그 상태를 기억)
+  return loaded;
+}
+function updateFsUi() {
+  const b = $('#bfs'); if (!b) return;
+  b.textContent = (fs ? '📁 ' + fs.root.name : _('📁 폴더 연결')) + (logw ? ' + Logs' : ''); b.classList.toggle('on', !!fs);
+}
+async function showSetup() {
+  const h = fs ? fs.root : await idb.get('rootdir');
+  $('#setupTx').textContent = fs
+    ? _f('연결됨: {0}\n· 스크린샷 폴더: {1}\n· 저장 파일: {0}\\saves\\tarkov-helper.json\n· 마지막 저장: {2}', fs.root.name, fs.shots === fs.root ? fs.root.name : fs.root.name + '\\Screenshots', fs.last ? new Date(fs.last).toLocaleTimeString() : '-')
+    : h ? _f('저장된 폴더 "{0}"에 다시 접근하려면 브라우저 권한 확인이 필요합니다.\n[다시 연결]을 누르고 허용해 주세요.', h.name)
+    : _('타르코프 문서 폴더를 선택해 주세요.\n보통 [문서\\Escape from Tarkov] 폴더입니다.\n\n· 그 안의 Screenshots 폴더로 내 위치를 추적합니다.\n· saves 폴더를 만들어 진행도를 JSON 파일로 자동 저장합니다.\n\n브라우저가 "파일 수정 허용"을 물으면 허용해 주세요.');
+  $('#setupGo').textContent = _(fs ? '다른 폴더 선택' : h ? '다시 연결' : '폴더 선택');
+  $('#setupGo').dataset.re = (fs || !h) ? '1' : '';
+  $('#setupAlt').hidden = !(h && !fs);
+  $('#setupSkip').textContent = _(fs ? '닫기' : '나중에');
+  const lg = logw ? null : await idb.get('logdir');
+  $('#setupTx').textContent += '\n\n' + _(logw ? '· 게임 로그: 연결됨 (맵 자동 전환 · 퀘스트 자동 완료)' : lg ? '· 게임 로그: 권한 확인 필요 — 아래 [게임 로그 다시 연결]을 눌러 주세요.'
+    : '게임 로그 폴더도 연결하면 레이드에 들어갈 때 맵이 자동으로 바뀌고, 퀘스트 완료가 자동으로 체크됩니다.\n게임 설치 폴더 안의 Logs 폴더를 선택하세요.\n(Steam: steamapps\\common\\Escape from Tarkov\\build\\Logs)');
+  $('#setupLog').textContent = _(logw ? '로그 기록에서 완료 퀘스트 가져오기' : lg ? '게임 로그 다시 연결' : '게임 로그 폴더 연결');
+  $('#setupLog').hidden = false;
+  if ((h && !fs) || lg) {   // 폴더는 이미 지정돼 있고 권한만 다시 받으면 되는 경우: 버튼 하나로 전부 허용
+    $('#setupTx').textContent += '\n\n' + _('[모든 권한 허용]을 누른 뒤 브라우저 창에서 허용해 주세요.\n"방문할 때마다 허용"을 고르면 다음부터는 묻지 않고 바로 연결됩니다.');
+    $('#setupGo').textContent = _('모든 권한 허용'); $('#setupGo').dataset.re = 'all';
+    $('#setupAlt').hidden = false; $('#setupLog').hidden = !!lg;
+  }
+  $('#setup').hidden = false;
+}
+async function connectFolder(repick) {
+  let h = null;
+  try {
+    if (!repick) {
+      h = await idb.get('rootdir');
+      if (h && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') { toast('폴더 접근 권한이 허용되지 않았습니다'); return; }
+    }
+    if (!h) { h = await showDirectoryPicker({ id: 'eftroot', mode: 'readwrite', startIn: 'documents' }); await idb.set('rootdir', h); }
+    stopTrack();
+    const loaded = await attachRoot(h);
+    toast(loaded ? '저장 파일에서 진행도를 불러왔습니다' : _f('폴더 연결됨: {0}', h.name));
+    if (pendingTrack) { pendingTrack = false; $('#setup').hidden = true; if (!track) toggleTrack(false); }
+    else if (!logw) showSetup();   // 이어서 게임 로그 폴더 연결 안내
+    else $('#setup').hidden = true;
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    console.error(e);
+    toast(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? '이 폴더는 브라우저가 허용하지 않습니다. [문서\\Escape from Tarkov] 폴더를 선택해 주세요.' : '폴더를 열지 못했습니다');
+  }
+}
+async function initFs() {
+  updateFsUi();
+  if (!window.showDirectoryPicker) return;   // 지원하지 않는 브라우저에서는 브라우저 저장만 사용
+  const h = await idb.get('rootdir');
+  const lg = await idb.get('logdir');
+  let askLog = false;
+  if (lg) {
+    try { if ((await lg.queryPermission({ mode: 'read' })) === 'granted') { const d = await resolveLogs(lg); if (d) attachLogs(d); } else askLog = true; } catch (e) { console.error(e); }
+  }
+  if (h) {
+    try { if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') { await attachRoot(h); if (askLog) showSetup(); return; } } catch (e) { console.error(e); }
+    showSetup();
+  } else if (!state.fsSkip) showSetup();   // 처음 실행: 폴더 지정 팝업
+}
+async function connectAll() {   // 저장된 게임 폴더·로그 폴더 권한을 한 번의 클릭으로 함께 요청
+  const h = fs ? null : await idb.get('rootdir'), lg = logw ? null : await idb.get('logdir');
+  const ask = (x, mode) => x ? x.requestPermission({ mode }).catch(() => 'denied') : Promise.resolve(null);
+  const [a, b] = await Promise.all([ask(h, 'readwrite'), ask(lg, 'read')]);
+  let loaded = false;
+  try {
+    if (a === 'granted') { stopTrack(); loaded = await attachRoot(h); }
+    if (b === 'granted') { const d = await resolveLogs(lg); if (d) attachLogs(d); else await idb.set('logdir', undefined); }
+  } catch (e) { console.error(e); }
+  if ((h && !fs) || (lg && !logw && (await idb.get('logdir')))) { toast('일부 권한이 허용되지 않았습니다. 한 번 더 눌러 주세요.'); showSetup(); return; }
+  $('#setup').hidden = true;
+  toast(loaded ? '저장 파일에서 진행도를 불러왔습니다' : '폴더 연결 완료');
+  if (pendingTrack) { pendingTrack = false; if (!track) toggleTrack(false); }
+}
+$('#setupGo').onclick = () => $('#setupGo').dataset.re === 'all' ? connectAll() : connectFolder($('#setupGo').dataset.re === '1');
+$('#setupAlt').onclick = () => connectFolder(true);
+$('#setupSkip').onclick = async () => {
+  $('#setup').hidden = true; pendingTrack = false;
+  if (!fs && !(await idb.get('rootdir'))) { state.fsSkip = true; save(); }
+};
+$('#bfs').onclick = () => { if (!window.showDirectoryPicker) toast('이 브라우저는 폴더 감시를 지원하지 않습니다. Chrome 또는 Edge에서 열어 주세요.'); else { pendingTrack = false; showSetup(); } };
+
+/* ---------- 게임 로그 연동: 맵 자동 전환 · PvP/PvE 자동 전환 · 퀘스트 자동 완료 ----------
+   application 로그의 "scene preset path" / "Session mode" 줄과 push-notifications 로그의 퀘스트 알림(type 10 시작, 11 실패, 12 완료)만 읽습니다. */
+let logw = null;
+const APP_RE = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)\.\d+\|[^\n]*?(?:Session mode: (\w+)|scene preset path:(maps\/[\w.\-]+\.bundle))/gm;
+const PUSH_RE = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)\.\d+\|[^\n]*Got notification \| ChatMessageReceived(?:(?!Got notification)[\s\S]){0,400}?"message":\s*\{(?:(?!Got notification)[\s\S]){0,300}?"type":\s*(\d+),(?:(?!Got notification)[\s\S]){0,400}?"templateId":\s*"([0-9a-f]{24}) /gm;
+function parseApp(txt) {
+  const modes = [], scenes = []; let m; APP_RE.lastIndex = 0;
+  while ((m = APP_RE.exec(txt))) { const t = Date.parse(m[1] + 'T' + m[2]); if (m[3]) modes.push({ t, mode: /pve/i.test(m[3]) ? 'pve' : 'regular' }); else scenes.push({ t, scene: m[4] }); }
+  return { modes, scenes };
+}
+function parsePush(txt) {
+  const ev = []; let m; PUSH_RE.lastIndex = 0;
+  while ((m = PUSH_RE.exec(txt))) { const type = +m[3]; if (type >= 10 && type <= 12) ev.push({ t: Date.parse(m[1] + 'T' + m[2]), type, id: m[4] }); }
+  return ev;
+}
+function cascadeDone(P, id, self) {   // self=false면 선행 퀘스트만 완료 처리
+  let n = 0; const t = taskById[id]; if (!t) return 0;
+  const stack = self ? [id] : t.req.filter(r => r.st.includes('complete')).map(r => r.id);
+  while (stack.length) {
+    const x = stack.pop(); if (P.done[x] || !taskById[x]) continue;
+    P.done[x] = 1; n++; if (P.act) delete P.act[x];
+    for (const r of taskById[x].req) if (r.st.includes('complete') && taskById[r.id]) stack.push(r.id);
+  }
+  return n;
+}
+async function resolveLogs(h) {
+  const has = async d => { for await (const [n, x] of d.entries()) if (x.kind === 'directory' && n.startsWith('log_')) return true; return false; };
+  if (await has(h)) return h;
+  for (const path of [['Logs'], ['build', 'Logs']]) { try { let d = h; for (const p of path) d = await d.getDirectoryHandle(p); if (await has(d)) return d; } catch {} }
+  return null;
+}
+function stopLogs() { if (logw) clearTimeout(logw.timer); logw = null; }
+function attachLogs(dir) {
+  stopLogs();
+  logw = { dir, cur: null, files: {}, tick: 0, fresh: false, scanned: false, mode: null, timer: 0 };
+  updateFsUi(); pollLogs();
+}
+function onAppLog(txt) {
+  const a = parseApp(txt), w = logw; if (!w || !B) return;
+  if (a.modes.length) {
+    w.mode = a.modes[a.modes.length - 1].mode;
+    if (state.mode !== w.mode) { state.mode = w.mode; sel = null; save(); renderAll(); boot(); toast(_f('게임 모드에 맞춰 {0} 진행도로 전환했습니다', w.mode === 'pve' ? 'PvE' : 'PvP')); }
+  }
+  if (a.scenes.length) {
+    const sc = a.scenes[a.scenes.length - 1].scene, m = Object.values(B.maps).find(x => x.scene === sc), g = m && mapGroupOfId[m.id];
+    if (g && g !== state.map) { loadMap(g); toast(_f('맵 자동 전환: {0}', B.maps[g].name)); }
+  }
+}
+function onPushLog(txt) {
+  const ev = parsePush(txt), w = logw; if (!w || !B || !ev.length) return;
+  const P = state.prog[w.mode || state.mode]; P.act = P.act || {};
+  const snap = JSON.stringify(P.done), snapA = JSON.stringify(P.act); let msg = '';
+  for (const e of ev) {
+    if (!taskById[e.id]) continue;
+    if (e.type === 12) { if (cascadeDone(P, e.id, true)) msg = _f('퀘스트 완료: {0}', taskById[e.id].name); delete P.act[e.id]; }
+    else if (e.type === 10) { delete P.done[e.id]; cascadeDone(P, e.id, false); P.act[e.id] = 1; }   // 수락됨 = 선행 퀘스트는 끝난 상태
+    else delete P.act[e.id];
+  }
+  if (JSON.stringify(P.done) === snap && JSON.stringify(P.act) === snapA) return;
+  changed();
+  if (msg) toast(msg, () => { P.done = JSON.parse(snap); changed(); });
+}
+async function pollLogs() {
+  const w = logw; if (!w) return;
+  try {
+    if (!w.cur || w.tick % 5 === 0) {   // 게임을 새로 켜면 log_ 폴더가 새로 생긴다
+      let best = null;
+      for await (const [n, h] of w.dir.entries()) if (h.kind === 'directory' && n.startsWith('log_') && (!best || n > best[0])) best = [n, h];
+      if (best && (!w.cur || w.cur[0] !== best[0])) { w.fresh = !!w.cur; w.cur = best; w.files = {}; w.scanned = false; }
+    }
+    w.tick++;
+    if (w.cur) {
+      for await (const [n, h] of w.cur[1].entries()) {
+        if (h.kind !== 'file' || w.files[n]) continue;
+        const k = / application_\d+\.log$/.test(n) ? 'app' : / push-notifications_\d+\.log$/.test(n) ? 'push' : null;
+        if (k) w.files[n] = { h, k, off: -1, size: -1 };
+      }
+      for (const n of Object.keys(w.files).sort()) {
+        const f = w.files[n], file = await f.h.getFile();
+        if (f.off < 0) {
+          if (w.fresh || w.scanned) f.off = 0;   // 연결 이후에 생긴 파일은 처음부터 읽는다
+          else {                                // 연결 시점에 이미 있던 파일: 현재 모드만 알아내고 이후 추가분부터 읽는다
+            f.off = file.size;
+            if (f.k === 'app') { const a = parseApp(await file.text()); if (a.modes.length) onAppLog(`${new Date(a.modes[a.modes.length - 1].t).toISOString().slice(0, 10)} 00:00:00.000|x|Session mode: ${a.modes[a.modes.length - 1].mode === 'pve' ? 'Pve' : 'Regular'}`); }
+          }
+          f.size = file.size; continue;
+        }
+        if (file.size < f.off) f.off = 0;
+        if (file.size > f.off && file.size === f.size) {   // 크기가 한 주기 동안 그대로일 때만 읽어 잘린 기록을 피한다
+          const txt = await file.slice(f.off).text(); f.off = file.size;
+          if (logw === w) (f.k === 'app' ? onAppLog : onPushLog)(txt);
+        }
+        f.size = file.size;
+      }
+      w.scanned = true;
+    }
+  } catch (e) { console.error(e); }
+  if (logw === w) w.timer = setTimeout(pollLogs, 2000);
+}
+async function connectLogs() {
+  try {
+    let h = await idb.get('logdir');
+    if (h && (await h.requestPermission({ mode: 'read' })) !== 'granted') h = null;
+    if (!h) h = await showDirectoryPicker({ id: 'eftlogs', mode: 'read' });
+    const dir = await resolveLogs(h);
+    if (!dir) { await idb.set('logdir', undefined); toast('이 폴더에서 게임 로그(log_… 폴더)를 찾지 못했습니다. Logs 폴더를 선택해 주세요.'); return; }
+    await idb.set('logdir', h);
+    attachLogs(dir);
+    toast('게임 로그 연결됨 — 맵 자동 전환 · 퀘스트 자동 완료');
+    showSetup();
+    if (!state.logImported) { state.logImported = true; save(); importLogHistory(); }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    console.error(e); toast('폴더를 열지 못했습니다');
+  }
+}
+async function importLogHistory() {   // 지난 로그 전체에서 퀘스트 기록을 모아 진행도에 반영
+  const w = logw; if (!w || !B) return;
+  toast('게임 로그를 읽는 중…');
+  const dirs = [];
+  for await (const [n, h] of w.dir.entries()) if (h.kind === 'directory' && n.startsWith('log_')) dirs.push([n, h]);
+  if (!dirs.length) return;
+  dirs.sort((a, b) => a[0] < b[0] ? -1 : 1);
+  const evs = { regular: [], pve: [] }; let mode = state.mode;
+  for (const [, d] of dirs) {
+    const fl = []; let app = '', push = '';
+    try {
+      for await (const [n, h] of d.entries()) if (h.kind === 'file') fl.push([n, h]);
+      fl.sort((a, b) => a[0] < b[0] ? -1 : 1);
+      for (const [n, h] of fl) { if (/ push-notifications_\d+\.log$/.test(n)) push += await (await h.getFile()).text(); else if (/ application_\d+\.log$/.test(n)) app += await (await h.getFile()).text(); }
+    } catch (e) { console.error(e); continue; }
+    const modes = parseApp(app).modes;
+    for (const e of parsePush(push)) {
+      let m = modes.length ? modes[0].mode : mode;
+      for (const x of modes) if (x.t <= e.t) m = x.mode;
+      evs[m].push(e);
+    }
+    if (modes.length) mode = modes[modes.length - 1].mode;
+  }
+  // 시간순으로 다시 재생한다. 이미 완료했던 퀘스트가 다시 수락되면 프레스티지(초기화)로 보고 그 이전 기록을 버린다.
+  const plan = {}; let any = false;
+  for (const m of ['regular', 'pve']) {
+    let st = {}, resetAt = 0;
+    for (const e of evs[m].sort((a, b) => a.t - b.t)) {
+      const t = taskById[e.id]; if (!t) continue;
+      if (e.type === 10) { if (st[e.id] === 12 && !t.rs) { st = {}; resetAt = e.t; } st[e.id] = 10; }
+      else st[e.id] = e.type;
+    }
+    const want = { done: {}, act: {} };
+    for (const id in st) { if (st[id] === 12) cascadeDone(want, id, true); else if (st[id] === 10) { cascadeDone(want, id, false); want.act[id] = 1; } }
+    for (const id in want.done) delete want.act[id];
+    const P = state.prog[m], add = Object.keys(want.done).filter(id => !P.done[id]), del = resetAt ? Object.keys(P.done).filter(id => !want.done[id]) : [];
+    const nact = Object.keys(want.act).filter(id => !(P.act || {})[id]);
+    plan[m] = { want, add, del, resetAt, nact };
+    if (add.length || del.length || nact.length) any = true;
+  }
+  if (!any) { toast('로그에서 새로 반영할 완료 퀘스트가 없습니다'); return; }
+  const day = n => n.slice(4, 14);
+  const line = m => {
+    const p = plan[m], parts = [];
+    if (p.add.length) parts.push(_f('완료 추가 {0}개', p.add.length));
+    if (p.nact.length) parts.push(_f('진행 중 표시 {0}개', p.nact.length));
+    if (p.resetAt) parts.push(_f('{0} 초기화(프레스티지) 감지 → 그 이후 기록 기준으로 맞춤, 이전 완료 {1}개 해제', new Date(p.resetAt).toLocaleDateString(), p.del.length));
+    return (m === 'pve' ? 'PvE: ' : 'PvP: ') + (parts.join(' · ') || _('변경 없음'));
+  };
+  if (!confirm(_f('게임 로그({0} ~ {1})의 퀘스트 기록을 진행도에 반영할까요?', day(dirs[0][0]), day(dirs[dirs.length - 1][0])) + '\n\n' + line('regular') + '\n' + line('pve'))) return;
+  const snap = JSON.stringify([state.prog.regular.done, state.prog.pve.done]);
+  for (const m of ['regular', 'pve']) { const p = plan[m], P = state.prog[m]; if (p.resetAt) P.done = p.want.done; else p.add.forEach(id => { P.done[id] = 1; }); P.act = p.resetAt ? p.want.act : Object.assign(P.act || {}, p.want.act); for (const id in P.done) delete P.act[id]; }
+  changed();
+  toast('로그 기록을 진행도에 반영했습니다', () => { const s = JSON.parse(snap); state.prog.regular.done = s[0]; state.prog.pve.done = s[1]; changed(); });
+}
+$('#setupLog').onclick = () => { if (logw) importLogHistory(); else connectLogs(); };
+
+/* ---------- 팀 위치 공유 (디스코드 웹후크 경유, 봇·서버 없음) ----------
+   채널에 "상태 메시지" 하나를 두고, 각자 자기 위치를 그 메시지의 JSON에 써 넣는다. 앱은 몇 초마다 그 메시지를 읽어 팀원을 그린다.
+   요청은 discord.com 의 웹후크 주소로만 나간다. */
+const HOOK_RE = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+const team = { mates: {}, me: null, timer: 0, busy: false, err: '', last: 0, backoff: 0 };
+const teamCfg = () => { const c = state.team || (state.team = { name: '', hook: '', mid: '', on: false }); if (!c.cid) c.cid = Math.random().toString(36).slice(2, 8); return c; };
+// 방(상태 메시지) 번호를 웹후크 이름 끝에 "#번호"로 적어 둔다. 같은 웹후크 URL을 넣은 사람은 모두 그 방으로 모인다.
+const ROOM_RE = /#(\d{15,22})\s*$/;
+async function teamRoomCheck(c) {
+  const wh = await teamFetch('GET', c.hook), m = ROOM_RE.exec(wh.name || '');
+  if (m && m[1] === c.mid) return;
+  if (m) {
+    let ok = false;
+    try { ok = !!teamParse((await teamFetch('GET', `${c.hook}/messages/${m[1]}`)).content); } catch (e) { if (e.message === 'rate') throw e; }
+    if (ok) { c.mid = m[1]; save(); return; }   // 다른 사람이 먼저 만든 방으로 옮긴다
+  }
+  await teamFetch('PATCH', c.hook, { name: 'Tarkov Helper #' + c.mid });
+}
+const mateColor = n => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return ['#f472b6', '#a3e635', '#fb923c', '#c084fc', '#34d399', '#fde047', '#f87171', '#93c5fd'][h % 8]; };
+const agoText = ms => { const m = Math.max(0, Date.now() - ms) / 60000; return m < 1 ? _('방금') : m < 60 ? _f('{0}분 전', Math.round(m)) : m < 2880 ? _f('{0}시간 전', Math.round(m / 60)) : _f('{0}일 전', Math.round(m / 1440)); };
+function teamParse(content) {
+  const m = /```json\s*([\s\S]*?)```/.exec(content || ''); if (!m) return null;
+  try { const d = JSON.parse(m[1]); if (!d || typeof d.p !== 'object' || !d.p) return null; return d; } catch { return null; }
+}
+const teamBody = d => ({ content: '📍 Tarkov Helper 팀 위치 공유 — 앱이 자동으로 고쳐 쓰는 메시지입니다. 지우거나 수정하지 마세요.\n```json\n' + JSON.stringify(d) + '\n```', allowed_mentions: { parse: [] } });
+async function teamFetch(method, url, body) {
+  if (!HOOK_RE.test(url.split('/messages/')[0].split('?')[0])) throw new Error('bad url');
+  const r = await fetch(url, body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method });
+  if (r.status === 429) { let ra = 2; try { ra = +(await r.json()).retry_after || 2; } catch {} team.backoff = Date.now() + ra * 1000 + 300; throw new Error('rate'); }
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status === 204 ? null : r.json();
+}
+function teamSetMe(pl, ts) {
+  team.me = { m: state.map, x: +pl.p[0].toFixed(1), y: +pl.p[1].toFixed(1), z: +pl.p[2].toFixed(1), fx: +pl.f[0].toFixed(2), fz: +pl.f[1].toFixed(2), t: Math.floor((ts || Date.now()) / 1000) };
+  if (teamCfg().on) teamSync();
+}
+async function teamSync(leave) {
+  const c = teamCfg(); if (!c.hook || !c.mid || (!c.on && !leave) || team.busy || Date.now() < team.backoff) return;
+  team.busy = true;
+  try {
+    if (!leave && (team.n = (team.n || 0) + 1) % 15 === 1) await teamRoomCheck(c);   // 처음과 약 1분마다
+    const url = `${c.hook}/messages/${c.mid}`, d = teamParse((await teamFetch('GET', url)).content) || { v: 1, p: {} };
+    let mine = d.p[c.name], write = false;
+    if (!leave && mine && mine.c && mine.c !== c.cid && Date.now() / 1000 - mine.t < 3600) {   // 다른 사람이 같은 닉네임을 쓰는 중
+      c.name = c.name.slice(0, 12) + '-' + c.cid.slice(0, 3); save();
+      toast(_f('같은 닉네임을 쓰는 팀원이 있어 내 닉네임을 {0}(으)로 바꿨습니다', c.name));
+      mine = d.p[c.name];
+    }
+    if (leave) { if (mine && (!mine.c || mine.c === c.cid)) { delete d.p[c.name]; write = true; } }
+    else if (team.me && (!mine || !(mine.t >= team.me.t))) { d.p[c.name] = Object.assign({ c: c.cid }, team.me); write = true; }   // 내 기록이 없거나 오래됐으면 다시 써 넣는다 (동시 수정으로 지워진 경우 포함)
+    if (write) {
+      const now = Date.now() / 1000;
+      for (const k of Object.keys(d.p)) if (k !== c.name && !(now - d.p[k].t < 6 * 3600)) delete d.p[k];
+      while (JSON.stringify(d).length > 1700) { const old = Object.keys(d.p).filter(k => k !== c.name).sort((a, b) => d.p[a].t - d.p[b].t)[0]; if (!old) break; delete d.p[old]; }
+      await teamFetch('PATCH', url, teamBody(d));
+    }
+    team.mates = leave ? {} : d.p; team.err = ''; team.last = Date.now();
+  } catch (e) { if (e.message !== 'rate') team.err = e.message; }
+  team.busy = false; teamRender();
+}
+function teamStart() {
+  clearTimeout(team.timer);
+  const loop = async () => { if (!teamCfg().on) return; await teamSync(); team.timer = setTimeout(loop, document.hidden ? 12000 : 4000); };
+  loop();
+}
+function teamRender() {
+  requestDraw(); if (cur && B) renderOverlays();
+  const b = $('#bteam'); if (b) b.classList.toggle('on', !!teamCfg().on);
+  if (!$('#teamM').hidden) teamText();
+}
+function teamText() {
+  const c = teamCfg();
+  if (!c.on) { $('#teamTx').textContent = _('디스코드 채널의 웹후크를 통해 팀원끼리 마지막 위치를 공유합니다. 봇이나 서버는 필요 없습니다.\n\n· 방을 만드는 사람: 디스코드 채널 설정 → 연동 → 웹후크 → 새 웹후크 → [웹후크 URL 복사]로 받은 주소를 붙여넣고 [연결]. 그다음 [공유 코드 복사]로 팀원에게 전달.\n· 팀원: 받은 공유 코드를 붙여넣고 [연결].\n\n위치는 스크린샷을 찍을 때 갱신됩니다. 웹후크 URL과 공유 코드는 그 채널에 글을 쓸 수 있는 비밀 값이니 팀원에게만 주세요.') + '\n\n' + _('팀원이 같은 웹후크 URL을 그대로 붙여넣어도 자동으로 같은 방에 연결됩니다.'); }
+  else {
+    const ms = Object.keys(team.mates).filter(n => n !== c.name && team.mates[n]).map(n => `${n} (${(B && B.maps[team.mates[n].m] || {}).name || '?'}, ${agoText(team.mates[n].t * 1000)})`);
+    $('#teamTx').textContent = _f('공유 중 — 닉네임: {0}\n팀원: {1}\n마지막 동기화: {2}', c.name, ms.join(', ') || _('없음'), team.last ? new Date(team.last).toLocaleTimeString() : '-') + (team.err ? '\n' + _f('오류: {0}', team.err) : '');
+  }
+  $('#teamCopy').hidden = $('#teamOff').hidden = !c.on;
+}
+function teamShow() { const c = teamCfg(); $('#teamName').value = c.name || ''; $('#teamCode').value = ''; $('#teamM').hidden = false; teamText(); }
+async function teamConnect() {
+  const c = teamCfg(), name = $('#teamName').value.replace(/[`"\\\n\r]/g, '').trim().slice(0, 16), code = $('#teamCode').value.trim();
+  if (!name) { toast('닉네임을 입력해 주세요'); return; }
+  let hook = c.hook, mid = c.mid;
+  if (code) {
+    const parts = code.split('#'); hook = parts[0].split('?')[0].replace(/\/+$/, ''); mid = (parts[1] || '').trim();
+    if (!HOOK_RE.test(hook) || (mid && !/^\d+$/.test(mid))) { toast('웹후크 URL 또는 공유 코드 형식이 아닙니다'); return; }
+    try {
+      if (mid) { if (!teamParse((await teamFetch('GET', `${hook}/messages/${mid}`)).content)) { toast('이 메시지는 팀 위치 공유용이 아닙니다'); return; } }
+      else {   // 웹후크 URL만 넣은 경우: 이미 만들어진 방이 있으면 거기로, 없으면 새로 만든다
+        const m = ROOM_RE.exec((await teamFetch('GET', hook)).name || '');
+        if (m) { try { if (teamParse((await teamFetch('GET', `${hook}/messages/${m[1]}`)).content)) mid = m[1]; } catch (e) { if (e.message === 'rate') throw e; } }
+        if (!mid) {
+          mid = (await teamFetch('POST', hook + '?wait=true', teamBody({ v: 1, p: {} }))).id;
+          try { await teamFetch('PATCH', hook, { name: 'Tarkov Helper #' + mid }); } catch {}
+        }
+      }
+    } catch (e) { toast(_f('디스코드 연결 실패: {0}', e.message)); return; }
+  }
+  if (!hook || !mid) { toast('웹후크 URL 또는 공유 코드 형식이 아닙니다'); return; }
+  if (c.on && c.name && c.name !== name) await teamSync(true);   // 닉네임을 바꾸면 예전 이름의 기록을 지운다
+  Object.assign(c, { name, hook, mid, on: true }); save(); team.n = 0;
+  $('#teamCode').value = ''; toast('팀 위치 공유를 시작했습니다'); teamStart(); teamText();
+}
+async function teamStop() {
+  const c = teamCfg(); if (!c.on) return;
+  c.on = false; save(); clearTimeout(team.timer);
+  await teamSync(true); team.mates = {}; toast('팀 위치 공유를 껐습니다'); teamRender();
+}
+$('#teamGo').onclick = teamConnect;
+$('#teamOff').onclick = teamStop;
+$('#teamClose').onclick = () => { $('#teamM').hidden = true; };
+$('#teamCopy').onclick = async () => { const c = teamCfg(); try { await navigator.clipboard.writeText(`${c.hook}#${c.mid}`); toast('공유 코드를 복사했습니다. 팀원에게만 전달하세요.'); } catch { toast('클립보드에 복사하지 못했습니다'); } };
+
+/* ---------- 이벤트 ---------- */
+let drag = null;
+viewEl.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; viewEl.setPointerCapture(e.pointerId); });
+viewEl.addEventListener('pointermove', e => {
+  const r = viewEl.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    drag.moved = true; viewEl.classList.add('drag'); tip.style.display = 'none';
+    view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); return;
+  }
+  const m = hit(px, py);
+  if (m !== hover) { hover = m; requestDraw(); viewEl.style.cursor = m && m.task ? 'pointer' : ''; }
+  showTip(m, px, py);
+});
+viewEl.addEventListener('pointerup', e => {
+  const d = drag; drag = null; viewEl.classList.remove('drag');
+  if (d && !d.moved) { const r = viewEl.getBoundingClientRect(), m = hit(e.clientX - r.left, e.clientY - r.top); if (m && m.task) focusTask(m.task); }
+});
+viewEl.addEventListener('pointerleave', () => { hover = null; tip.style.display = 'none'; requestDraw(); });
+viewEl.addEventListener('wheel', e => {
+  e.preventDefault(); if (!cur || !(cur.fitS > 0)) return;
+  const r = viewEl.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const ns = clamp(view.s * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), cur.fitS * 0.5, cur.fitS * 40), k = ns / view.s;
+  view.x = px - (px - view.x) * k; view.y = py - (py - view.y) * k; view.s = ns; applyView();
+}, { passive: false });
+new ResizeObserver(() => { if (!cur) return; if (cur.needFit || !(cur.fitS > 0)) fit(); else applyView(); }).observe(viewEl);
+
+$('#mapbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.map) loadMap(b.dataset.map);
+  else if (b.dataset.fl) { cur.floor = +b.dataset.fl; applyFloor(); renderMapBar(); }
+  else if (b.id === 'bfit') fit();
+  else if (b.id === 'btrack') toggleTrack(e.shiftKey);
+  else if (b.id === 'bteam') teamShow();
+  else if (b.id === 'bside') $('#app').classList.toggle('noside');
+});
+$('#side').addEventListener('click', e => {
+  const el = e.target, b = el.closest('button'), P = prog();
+  if (b) {
+    const d = b.dataset;
+    if (d.lang) { if (d.lang !== state.lang) { state.lang = d.lang; save(); applyLang(); if (B) { renderMapBar(); renderAll(); buildMarkers(); } boot(); } return; }
+    if (d.mode) { if (d.mode !== state.mode) { state.mode = d.mode; sel = null; save(); renderAll(); boot(); } return; }
+    if (d.tab) { state.tab = d.tab; save(); renderAll(); return; }
+    if (d.fst) { state.fStatus = d.fst; save(); renderQuests(); return; }
+    if (d.tog) { state[d.tog] = !state[d.tog]; save(); renderAll(); return; }
+    if (d.isc) { state.iScope = d.isc; save(); renderItems(); return; }
+    if (d.ck) { e.stopPropagation(); setDone(d.ck, !P.done[d.ck]); return; }
+    if (d.inc || d.dec) { const id = d.inc || d.dec; P.obj[id] = Math.max(0, (P.obj[id] || 0) + (d.inc ? 1 : -1)); if (!P.obj[id]) delete P.obj[id]; changed(); return; }
+    if (d.hl) { (P.hide = P.hide || {})[d.hs] = +d.hl; changed(); return; }
+    if (d.ll) { (P.tl = P.tl || {})[d.tr] = +d.ll; changed(); return; }
+    if (d.acc) { P.act = P.act || {}; if (P.act[d.acc]) delete P.act[d.acc]; else P.act[d.acc] = 1; changed(); return; }
+    if (d.lqx) { lqItem = null; buildMarkers(); return; }
+    if (d.show) { showTaskOnMap(d.show); return; }
+    if (d.call) { for (const n in state.cont) state.cont[n] = d.call === '1'; save(); buildMarkers(); renderLayers(); return; }
+  }
+  const li = el.closest('[data-lqi]'); if (li) { pickLq(+li.dataset.lqi); return; }
+  const go = el.closest('[data-go]'); if (go) { focusTask(go.dataset.go); return; }
+  if (el.closest('[data-tab2]')) { state.tab = 'traders'; save(); renderAll(); return; }
+  if (el.closest('.td')) return;
+  const row = el.closest('.t'); if (row) { sel = sel === row.dataset.id ? null : row.dataset.id; renderQuests(); buildMarkers(); }
+});
+$('#side').addEventListener('change', e => {
+  const el = e.target, d = el.dataset, P = prog();
+  if (d.rep) { (P.rep = P.rep || {})[d.rep] = parseFloat(el.value) || 0; changed(); }
+  else if (d.ob) { if (el.checked) P.obj[d.ob] = 1e6; else delete P.obj[d.ob]; changed(); }
+  else if (d.ly) { state.layers[d.ly] = el.checked; save(); buildMarkers(); }
+  else if (d.ct) { state.cont[d.ct] = el.checked; save(); buildMarkers(); }
+  else if (d.tog) { state[d.tog] = el.checked; save(); buildMarkers(); }
+  else if (el.id === 'lvl') { state.level = clamp(parseInt(el.value) || 1, 1, 79); changed(); }
+  else if (el.id === 'fac') { state.faction = el.value; changed(); }
+  else if (el.id === 'ftr') { state.fTrader = el.value; save(); renderQuests(); }
+});
+$('#side').addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'q') { q = el.value; renderQuests(); }
+  else if (el.id === 'iq') { iq = el.value; renderItems(); }
+  else if (el.id === 'lq') { lq = el.value; lqHi = 0; updateLqDrop(); }
+});
+$('#side').addEventListener('keydown', e => {
+  if (e.target.id !== 'lq') return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (!lqList.length) return;
+    lqHi = (lqHi + (e.key === 'ArrowDown' ? 1 : -1) + lqList.length) % lqList.length; updateLqDrop();
+    const h = $('#lqDrop .hi'); if (h) h.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') { e.preventDefault(); pickLq(lqHi); }
+  else if (e.key === 'Escape') { lq = ''; e.target.value = ''; updateLqDrop(); }
+});
+function buildMarkersKeepFocus() { const t = state.tab; state.tab = ''; buildMarkers(); state.tab = t; }
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if (e.key === 'Escape' && typing) { document.activeElement.blur(); return; }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === '/') { e.preventDefault(); state.tab = 'quests'; $('#app').classList.remove('noside'); renderAll(); $('#q').focus(); $('#q').select(); }
+  else if (e.key === 'q' || e.key === 'Q' || e.key === 'ㅂ') $('#app').classList.toggle('noside');
+  else if (e.key === 'f' || e.key === 'F' || e.key === 'ㄹ') fit();
+});
+
+/* 진행도 내보내기 / 가져오기 / 초기화 */
+$('#bexp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'tarkov-helper', level: state.level, faction: state.faction, prog: state.prog }, null, 1)], { type: 'application/json' }));
+  a.download = 'tarkov-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#bimp').onclick = () => $('#fimp').click();
+$('#fimp').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!d || d.app !== 'tarkov-helper' || !d.prog) throw 0;
+    for (const m of ['regular', 'pve']) if (d.prog[m]) state.prog[m] = { done: d.prog[m].done || {}, obj: d.prog[m].obj || {}, tl: d.prog[m].tl || {}, rep: d.prog[m].rep || {}, track: d.prog[m].track || {}, hide: d.prog[m].hide || {}, act: d.prog[m].act || {} };
+    if (d.level) state.level = clamp(+d.level || 1, 1, 79); if (d.faction === 'USEC' || d.faction === 'BEAR') state.faction = d.faction;
+    changed(); toast('진행도를 불러왔습니다');
+  } catch { toast('이 앱에서 내보낸 파일이 아닙니다'); }
+};
+$('#brst').onclick = () => {
+  if (!confirm(_f('{0} 진행도를 모두 지울까요?', state.mode === 'pve' ? 'PvE' : 'PvP'))) return;
+  const snap = JSON.stringify(prog()); state.prog[state.mode] = { done: {}, obj: {}, tl: {}, rep: {} }; changed();
+  toast('진행도를 초기화했습니다', () => { state.prog[state.mode] = JSON.parse(snap); changed(); });
+};
+$('#bref').onclick = () => boot(true);
+
+let toastT, toastUndo;
+function toast(t, undo) {
+  $('#toastTx').textContent = _(t); toastUndo = undo || null; $('#toastUndo').style.display = undo ? '' : 'none';
+  $('#toast').style.display = 'flex'; clearTimeout(toastT); toastT = setTimeout(() => $('#toast').style.display = 'none', undo ? 7000 : 3500);
+}
+$('#toastUndo').onclick = () => { if (toastUndo) toastUndo(); $('#toast').style.display = 'none'; };
+
+applyLang();
+boot();
+initFs();
+if (state.team && state.team.on) teamStart();
+</script>
+</body>
+</html>
