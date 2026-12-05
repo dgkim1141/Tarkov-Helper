@@ -39,7 +39,11 @@ h1{font-size:14px;margin:0;letter-spacing:.3px}
 .t:hover{background:#1b1f25}
 .t.sel{background:#22262e}
 .t .ck{flex:none;width:18px;height:18px;margin-top:1px;border-radius:4px;padding:0;background:#0c0e11;line-height:1;font-size:12px;color:transparent}
-.t.done .ck{background:var(--ok);border-color:var(--ok);color:#0c1a10}
+.t.done .ck{background:var(--ok);border-color:var(--ok);color:#0c1a10;cursor:default}
+.pin{flex:none;width:20px;height:20px;padding:0;border:0;background:none;font-size:13px;line-height:1;cursor:pointer;filter:grayscale(1);opacity:.28}
+.pin:hover{opacity:.7}
+.pin.on{filter:none;opacity:1}
+.td .acts .dn{background:var(--ok);border-color:var(--ok);color:#0c1a10;font-weight:600}
 .t.done .nm{color:var(--mut);text-decoration:line-through}
 .t.locked .nm{color:#7d8592}
 .t .nm{flex:1;min-width:0}
@@ -346,7 +350,8 @@ const EN = {
   '가장 최근 스크린샷의 위치를 불러왔습니다 ({0})': 'Loaded the position from the latest screenshot ({0})',
   '이 맵의 진행 가능 퀘스트': 'Available quests on this map', '추적': 'tracked', '챙겨갈 퀘스트 아이템': 'Quest items to bring', '추적 퀘스트만': 'tracked quests only',
   '체크하면 추적 대상으로 지정 (지도에 추적 퀘스트만 표시)': 'Check to track (the map then shows tracked quests only)', '추적 중인 퀘스트': 'Tracked quest',
-  '마커': 'marker', '열쇠': 'key', '조건': 'Requires',
+  '마커': 'marker', '열쇠': 'key', '조건': 'Requires', '완료 취소': 'Undo complete', '추적 해제': 'Untrack', '추적 (지도에 목표 표시)': 'Track (show objectives on map)',
+  '📌 핀을 누른 퀘스트의 목표만 지도에 표시됩니다': 'Only objectives of pinned 📌 quests are shown on the map',
   '같은 닉네임을 쓰는 팀원이 있어 내 닉네임을 {0}(으)로 바꿨습니다': 'A teammate uses the same nickname, so yours was changed to {0}',
   '팀원이 같은 웹후크 URL을 그대로 붙여넣어도 자동으로 같은 방에 연결됩니다.': 'Teammates can also paste the same webhook URL and will join the same room automatically.', '나': 'me',
   '팀': 'Team', '팀 위치 공유 (디스코드)': 'Team position sharing (Discord)', '닉네임': 'Nickname', '웹후크 URL 또는 공유 코드 붙여넣기': 'Paste a webhook URL or share code',
@@ -589,7 +594,7 @@ function setDone(id, v) {
   let n = 0; const stack = [id];
   while (stack.length) {
     const x = stack.pop(); if (P.done[x] || !taskById[x]) continue;
-    P.done[x] = 1; n++; if (P.act) delete P.act[x];
+    P.done[x] = 1; n++; if (P.act) delete P.act[x]; if (P.track) delete P.track[x];
     for (const r of taskById[x].req) if (r.st.includes('complete') && taskById[r.id] && myTask(taskById[r.id])) stack.push(r.id);
   }
   changed();
@@ -648,8 +653,10 @@ function taskRow(t) {
   if (s === 'avail' && (prog().act || {})[t.id]) tags += `<span class="tag">${_('진행 중')}</span>`;
   if (t.kappa) tags += `<span class="tag k" title="${_('카파 필수')}">K</span>`;
   if (t.lk) tags += `<span class="tag k" title="${_('등대지기 필수')}">LK</span>`;
-  if ((prog().track || {})[t.id]) tags += `<span class="tag k" title="${_('추적 중인 퀘스트')}">📌</span>`;
-  let h = `<div class="t ${s}${sel === t.id ? ' sel' : ''}" data-id="${t.id}"><button class="ck" data-ck="${t.id}" title="${_('완료 표시')}">✓</button><div class="nm">${tname(t)}${tags}</div></div>`;
+  const on = !!(prog().track || {})[t.id];
+  const lead = s === 'done' ? `<span class="ck" title="${_('완료')}">✓</span>`
+    : `<button class="pin${on ? ' on' : ''}" data-pin="${t.id}" title="${_(on ? '추적 해제' : '추적 (지도에 목표 표시)')}">📌</button>`;
+  let h = `<div class="t ${s}${sel === t.id ? ' sel' : ''}" data-id="${t.id}">${lead}<div class="nm">${tname(t)}${tags}</div></div>`;
   if (sel === t.id) h += taskDetail(t);
   return h;
 }
@@ -673,7 +680,7 @@ function taskDetail(t) {
   }
   h += '</div>';
   if (t.keys.length) h += `<div class="mut" style="margin-top:4px">${_('필요 열쇠')}: ${t.keys.map(esc).join(', ')}</div>`;
-  h += `<div class="acts"><button data-show="${t.id}">${_('맵에서 보기')}</button>${dn ? '' : `<button data-acc="${t.id}">${_((P.act || {})[t.id] ? '수락 해제' : '수락함 표시')}</button>`}${t.wiki ? `<a href="${esc(t.wiki)}" target="_blank" rel="noopener">${_('위키')}</a>` : ''}</div></div>`;
+  h += `<div class="acts"><button data-show="${t.id}">${_('맵에서 보기')}</button>${dn ? '' : `<button data-acc="${t.id}">${_((P.act || {})[t.id] ? '수락 해제' : '수락함 표시')}</button>`}<button data-ck="${t.id}"${dn ? '' : ' class="dn"'}>${_(dn ? '완료 취소' : '완료')}</button>${t.wiki ? `<a href="${esc(t.wiki)}" target="_blank" rel="noopener">${_('위키')}</a>` : ''}</div></div>`;
   return h;
 }
 function focusTask(id) {
@@ -1120,7 +1127,7 @@ function renderOverlays() {
   if (list.length) {
     const open = state.qpOpen !== false;
     h = `<h3 data-qp="1"><span>${_('이 맵의 진행 가능 퀘스트')} ${list.length}${tracked.length ? ` · ${_('추적')} ${tracked.length}` : ''}</span><span>${open ? '▾' : '▴'}</span></h3>`;
-    if (open) h += '<div class="bd">' + (tracked.length ? '' : `<div class="ni"><small>${_('체크한 퀘스트의 목표만 지도에 표시됩니다')}</small></div>`) + list.map(t => `<div class="qi${trk[t.id] ? ' on' : ''}"><input type="checkbox" data-trk="${t.id}" ${trk[t.id] ? 'checked' : ''} title="${_('체크하면 추적 대상으로 지정 (지도에 추적 퀘스트만 표시)')}"><span data-qgo="${t.id}">${tname(t)}</span></div>`).join('') + '</div>';
+    if (open) h += '<div class="bd">' + (tracked.length ? '' : `<div class="ni"><small>${_('📌 핀을 누른 퀘스트의 목표만 지도에 표시됩니다')}</small></div>`) + list.map(t => `<div class="qi${trk[t.id] ? ' on' : ''}"><button class="pin${trk[t.id] ? ' on' : ''}" data-trk="${t.id}" title="${_(trk[t.id] ? '추적 해제' : '추적 (지도에 목표 표시)')}">📌</button><span data-qgo="${t.id}">${tname(t)}</span></div>`).join('') + '</div>';
   }
   const bd = qp.querySelector('.bd'), top = bd ? bd.scrollTop : 0;
   qp.innerHTML = h;
@@ -1163,13 +1170,9 @@ for (const id of ['questP', 'needP']) {
 }
 $('#questP').addEventListener('click', e => {
   if (e.target.closest('[data-qp]')) { state.qpOpen = state.qpOpen === false; save(); renderOverlays(); return; }
+  const b = e.target.closest('[data-trk]');
+  if (b) { const id = b.dataset.trk, P = prog(); P.track = P.track || {}; if (P.track[id]) delete P.track[id]; else P.track[id] = 1; changed(); return; }
   const g = e.target.closest('[data-qgo]'); if (g) focusTask(g.dataset.qgo);
-});
-$('#questP').addEventListener('change', e => {
-  const id = e.target.dataset.trk; if (!id) return;
-  const P = prog(); P.track = P.track || {};
-  if (e.target.checked) P.track[id] = 1; else delete P.track[id];
-  changed();
 });
 
 /* ---------- 스크린샷 위치 추적 ----------
@@ -1382,7 +1385,7 @@ function cascadeDone(P, id, self) {   // self=false면 선행 퀘스트만 완�
   const stack = self ? [id] : t.req.filter(r => r.st.includes('complete')).map(r => r.id);
   while (stack.length) {
     const x = stack.pop(); if (P.done[x] || !taskById[x]) continue;
-    P.done[x] = 1; n++; if (P.act) delete P.act[x];
+    P.done[x] = 1; n++; if (P.act) delete P.act[x]; if (P.track) delete P.track[x];
     for (const r of taskById[x].req) if (r.st.includes('complete') && taskById[r.id]) stack.push(r.id);
   }
   return n;
@@ -1697,6 +1700,7 @@ $('#side').addEventListener('click', e => {
     if (d.tog) { state[d.tog] = !state[d.tog]; save(); renderAll(); return; }
     if (d.isc) { state.iScope = d.isc; save(); renderItems(); return; }
     if (d.ck) { e.stopPropagation(); setDone(d.ck, !P.done[d.ck]); return; }
+    if (d.pin) { P.track = P.track || {}; if (P.track[d.pin]) delete P.track[d.pin]; else P.track[d.pin] = 1; changed(); return; }
     if (d.inc || d.dec) { const id = d.inc || d.dec; P.obj[id] = Math.max(0, (P.obj[id] || 0) + (d.inc ? 1 : -1)); if (!P.obj[id]) delete P.obj[id]; changed(); return; }
     if (d.hl) { (P.hide = P.hide || {})[d.hs] = +d.hl; changed(); return; }
     if (d.ll) { (P.tl = P.tl || {})[d.tr] = +d.ll; changed(); return; }
