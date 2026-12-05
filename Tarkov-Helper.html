@@ -1004,18 +1004,18 @@ function buildMarkers() {
     if (!isSel && !trk[t.id]) continue;   // 지도에는 추적 중인 퀘스트(와 사이드바에서 선택한 퀘스트)의 목표만 표시
     if (!isSel && (!L.quest || ST[t.id] === 'done' || (ST[t.id] === 'locked' && !state.showLocked))) continue;
     for (const o of t.obj) {
-      if (!isSel && objDone(t, o)) continue;
+      const od = objDone(t, o);   // 체크한 하위 목표는 지우지 않고 흐리게 남긴다
       const put = (m, p, outline) => {
         if (!cur.ids.has(m)) return;
         const k = o.id + '|' + Math.round(p[0]) + '|' + Math.round(p[2]); if (seen.has(k)) return; seen.add(k);
-        if (outline) poly(outline, isSel ? 'rgba(250,204,21,.28)' : 'rgba(250,204,21,.13)', 'rgba(250,204,21,.7)');
-        add(p, 'quest', (ST[t.id] === 'locked' && !isSel) ? '#8a7a3a' : LCOL.quest, 6.5, t.name, o.text + (o.qi ? `\n(${o.qi})` : ''), { shape: 'dia', task: t.id, sel: isSel });
+        if (outline) poly(outline, od ? 'rgba(250,204,21,.04)' : isSel ? 'rgba(250,204,21,.28)' : 'rgba(250,204,21,.13)', od ? 'rgba(250,204,21,.22)' : 'rgba(250,204,21,.7)');
+        add(p, 'quest', (ST[t.id] === 'locked' && !isSel) ? '#8a7a3a' : LCOL.quest, 6.5, t.name, (od ? '✓ ' + _('완료') + ' — ' : '') + o.text + (o.qi ? `\n(${o.qi})` : ''), { shape: 'dia', task: t.id, sel: isSel && !od, dim: od });
       };
       for (const z of o.zones) put(z.m, z.p, z.o);
       for (const l of o.locs) put(l.m, l.p, null);
     }
   }
-  markers.sort((a, b) => (a.sel ? 1 : 0) - (b.sel ? 1 : 0));
+  markers.sort((a, b) => (a.sel ? 1 : 0) - (b.sel ? 1 : 0) || (b.dim ? 1 : 0) - (a.dim ? 1 : 0));
   hover = null; tip.style.display = 'none';
   requestDraw();
   if (state.tab === 'layers') renderLayers();
@@ -1045,7 +1045,7 @@ function draw() {
   for (const m of markers) {
     const X = m.wx * s + x, Y = m.wy * s + y;
     if (X < -100 || Y < -30 || X > W + 100 || Y > H + 30) continue;
-    const r = m.r + (m === hover ? 2 : 0), al = (!multi || m.fl === cur.floor || m.sel) ? 1 : .32;
+    const r = m.r + (m === hover ? 2 : 0), al = m.dim ? .28 : (!multi || m.fl === cur.floor || m.sel) ? 1 : .32;
     ctx.globalAlpha = al;
     if (m.sel) { ctx.beginPath(); ctx.arc(X, Y, r + 6, 0, 6.2832); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.beginPath();
